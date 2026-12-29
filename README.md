@@ -6,11 +6,12 @@ Real-time incident detection and monitoring. SentinelVision will detect and trac
 
 ## Status
 
-Phase 1 of 10 (setup) is complete: the React client, the Express API and the Postgres database are deployed and connected. Detection starts in phase 2. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
+Phases 1 and 2 of 10 are complete. The [Monitor page](https://sentinelvision-client.vercel.app/monitor) detects people from your webcam and draws a box around each one. Tracking is next, in phase 3. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
 
 ## Stack
 
 - **Client:** React, Vite, Tailwind CSS v4, React Router, Axios
+- **Vision, in a Web Worker:** OpenCV.js prepares each frame, and YOLO11n finds people through ONNX Runtime Web, using WebGPU or, without it, WASM
 - **Server:** Node, Express 5, Zod, Drizzle ORM, Neon Postgres
 - **Hosting:** two Vercel projects, with root directories `client` and `server`
 
@@ -38,10 +39,12 @@ The Vite dev server forwards `/api` to the API.
 
 Run `npm run lint` and `npm test` in either folder, and `npm run build` in `client/`. The tests need no database: the schema tests apply the real migrations to an in-memory Postgres.
 
+`client/tests/detector.test.js` checks the browser pipeline against saved results from Ultralytics in Python. `client/tests/fixtures/generate.py` recreates the model file and those results.
+
 ## Deployment
 
-The server project needs `DATABASE_URL`. If the server's domain changes, update the rewrite in `client/vercel.json`. Migrations are run by hand with `npx drizzle-kit migrate`.
+A push to `main` deploys both projects. The server project needs `DATABASE_URL`. If the server's domain changes, update the rewrite in `client/vercel.json`. Migrations are run by hand with `npx drizzle-kit migrate`.
 
 ## Licence
 
-[AGPL-3.0](LICENSE)
+[AGPL-3.0](LICENSE). The YOLO11n model and the test images come from [Ultralytics](https://github.com/ultralytics/ultralytics), under the same licence.

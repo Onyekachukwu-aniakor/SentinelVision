@@ -9,6 +9,8 @@
   --content: #e6edf7;
   --content-muted: #9fb0c8;
   --edge: #2a3750;
+  --accent: #38bdf8;
+  --on-accent: #06121f;
   --success: #4ade80;
   --danger: #f87171;
 }
@@ -19,6 +21,8 @@
   --color-content: var(--content);
   --color-content-muted: var(--content-muted);
   --color-edge: var(--edge);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-success: var(--success);
   --color-danger: var(--danger);
 }

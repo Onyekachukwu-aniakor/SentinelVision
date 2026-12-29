@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import api from "../api/axios.js";
 
 const STATUS = {
@@ -34,6 +35,12 @@ export default function Home() {
       <p className="text-lg text-content-muted">
         Real-time incident detection and monitoring that runs in your browser.
       </p>
+      <Link
+        to="/monitor"
+        className="w-fit rounded-md bg-accent px-5 py-2.5 font-medium text-on-accent hover:opacity-90"
+      >
+        Open the monitor
+      </Link>
       <p
         role="status"
         className="flex w-fit items-center gap-3 rounded-lg border border-edge bg-surface-raised px-4 py-3"

@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **SentinelVision: Real-Time Incident Detection and Monitoring Platform.** Detects and tracks people in a webcam or video file, and raises an incident when a rule is broken (zone intrusion, loitering, no helmet).
 
-**Status: phase 1 done.** Both apps are scaffolded, deployed and connected to Neon. Anything below that belongs to a later phase is the agreed design, not existing code. Tick phases off as they are finished, and correct this file when the code differs from it.
+**Status: phases 1-2 done.** Both apps are deployed and connected to Neon, and the Monitor page detects people from the webcam. Anything below that belongs to a later phase is the agreed design, not existing code. Tick phases off as they are finished, and correct this file when the code differs from it.
 
 ## Fixed decisions
 
-- **JavaScript (ES modules) everywhere except phase 8**, which is Python in `ml/`. No TypeScript.
+- **JavaScript (ES modules) everywhere except phase 8**, which is Python in `ml/`. No TypeScript. One small exception: `client/tests/fixtures/generate.py` exports `yolo11n.onnx` and saves the Python results that `detector.test.js` compares against.
 - **MVC with flat folders.** `server/controllers/` is one folder holding every controller file. `models/`, `routes/`, `middleware/`, `config/`, `validators/` and `utils/` sit beside it, directly under `server/`. No subfolders inside them and no wrapper folder (such as `src/`) around them. React is the View.
 - **Vision runs in the browser, never in Express.** Vercel Functions are short-lived and have no GPU.
 - **Python never runs in the live app.** `ml/` produces an ONNX model and a labels file that the client loads.
@@ -95,11 +95,13 @@ Real Time Computer Vision/
 │   │   ├── context/     AuthContext.jsx  ThemeContext.jsx
 │   │   ├── pages/       Home.jsx  Demo.jsx  Login.jsx  Register.jsx  Monitor.jsx
 │   │   │                Incidents.jsx  Analytics.jsx  Assistant.jsx
-│   │   ├── vision/      visionWorker.js  detector.js  byteTrack.js  incidentRules.js
+│   │   ├── vision/      visionWorker.js  openCv.js  detector.js  byteTrack.js
+│   │   │                incidentRules.js
 │   │   ├── utils/       incidentQueue.js
 │   │   ├── App.jsx  main.jsx  index.css
 │   ├── tests/           byteTrack.test.js  incidentRules.test.js  detector.test.js
-│   │                Home.test.jsx
+│   │                Home.test.jsx  Monitor.test.jsx
+│   │                fixtures/  generate.py  expected.json  tall.png  wide.png
 │   ├── vite.config.js
 │   └── vercel.json
 ├── server/
@@ -166,8 +168,10 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 
 - `detector.js` receives its model and labels URLs as arguments. Class numbers come from the labels file and are never hard-coded, so phase 8 can swap models.
 - Preprocessing must match Ultralytics: letterbox to 640×640, RGB order, pixels scaled to 0-1, NCHW layout. A mismatch lowers accuracy without raising an error. `detector.test.js` compares results with saved Python output for the same images.
-- Use WebGPU and fall back to WASM.
-- `byteTrack.js` and `incidentRules.js` are pure modules: no DOM access, and timestamps are passed in, never read from the clock. This lets tests and `evaluation/` run them in Node at video time. For the same reason, the ONNX runtime is passed into `detector.js` (`onnxruntime-web` in the app, `onnxruntime-node` in evaluation).
+- Use WebGPU and fall back to WASM. `visionWorker.js` picks the backend itself and does one warm-up run, so a GPU that fails at that point also falls back.
+- The site is cross-origin isolated so that WASM can use several threads. The headers are in both `vercel.json` and `vite.config.js`; keep them in step. Images from other domains (such as Cloudinary) load without cookies because of this.
+- `detect()` returns boxes in frame pixels. `Monitor.jsx` sets the model, the classes and the score threshold (0.25); phase 3 must lower the threshold so ByteTrack gets low-confidence boxes.
+- `byteTrack.js` and `incidentRules.js` are pure modules: no DOM access, and timestamps are passed in, never read from the clock. This lets tests and `evaluation/` run them in Node at video time. For the same reason, OpenCV, the file loader and the ONNX runtime are passed into `detector.js` (`onnxruntime-web` in the app, `onnxruntime-node` in evaluation).
 - Process only the newest frame. Drop frames while the worker is busy instead of queueing them.
 - A person's position is the bottom centre of their box. Zone points are stored as 0-1 fractions of the frame, never pixels.
 - Rules fire once per incident. Allow a short grace period for missed detections, and a cooldown per zone, because ByteTrack can give the same person a new ID.
@@ -194,6 +198,8 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 Server environment variables, validated with Zod in `config/env.js`: `DATABASE_URL`, `JWT_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RESEND_API_KEY`, `SENTRY_DSN`, `CRON_SECRET`, `LLM_API_KEY` (phase 9). Require each one only from the phase that uses it.
 
 The live site is `sentinelvision-client.vercel.app` and the API is `sentinelvision-server.vercel.app`. The local API uses port 4000, because Windows holds port 5000 on the development PC.
+
+Both Vercel projects are connected to GitHub, so a push to `main` deploys them.
 
 ## Themes
 
@@ -225,7 +231,7 @@ Where each vision component is used (**Build** = first written, **Update** = cha
 | 10. Polish | Use: timed | Use: WebGPU vs WASM | Use: timed | Use: timed |
 
 - [x] **1. Setup (JS).** Scaffold both apps, connect Neon, create the Drizzle schema and first migration, deploy a blank version. *Done when the live site reaches the API.*
-- [ ] **2. Detection (JS).** Prepare webcam frames with OpenCV.js and run pretrained YOLO on them in a Web Worker, with a loading bar and messages for denied camera, no WebGPU and failed model load. *Done when boxes appear around people on the live site.*
+- [x] **2. Detection (JS).** Prepare webcam frames with OpenCV.js and run pretrained YOLO on them in a Web Worker, with a loading bar and messages for denied camera, no WebGPU and failed model load. *Done when boxes appear around people on the live site.*
 - [ ] **3. Tracking (JS).** Write ByteTrack in JavaScript and feed it YOLO's boxes, including low-confidence ones. *Done when IDs stay stable as people move and briefly overlap.*
 - [ ] **4. Incident rules (JS).** Zone editor with 0-1 coordinates, OpenCV.js zone check, intrusion and loitering rules timed by ByteTrack ID, grace period, cooldown. *Done when one intrusion creates exactly one alert.*
 - [ ] **5. Server (JS).** Auth, cameras, zones, incidents, ownership checks, rate limits, signed uploads, retry queue, email alerts, snapshot deletion and cleanup. *Done when incidents survive a refresh and a dropped connection, with no duplicates.*
