@@ -1,6 +1,7 @@
 import * as ort from "onnxruntime-web/webgpu";
 import runtimeModuleUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
 import runtimeWasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
+import { createTracker } from "./byteTrack.js";
 import { createDetector } from "./detector.js";
 
 // Approximate download sizes in bytes, used only for the loading bar. The server
@@ -11,6 +12,7 @@ const MODEL_SIZE = 10_700_000;
 const TOTAL_SIZE = OPENCV_SIZE + RUNTIME_SIZE + MODEL_SIZE;
 
 let detector = null;
+const tracker = createTracker();
 let canvas = null;
 let context = null;
 
@@ -121,7 +123,7 @@ async function init({ modelUrl, labelsUrl, classes, scoreThreshold }) {
   postMessage({ type: "ready", backend });
 }
 
-async function detectFrame({ bitmap, timestamp }) {
+async function processFrame({ bitmap, timestamp }) {
   const started = performance.now();
   const { width, height } = bitmap;
   if (canvas?.width !== width || canvas?.height !== height) {
@@ -132,9 +134,10 @@ async function detectFrame({ bitmap, timestamp }) {
   bitmap.close();
 
   const detections = await detector.detect(context.getImageData(0, 0, width, height));
+  const tracks = tracker.update(detections, timestamp);
   postMessage({
     type: "result",
-    detections,
+    tracks,
     width,
     height,
     timestamp,
@@ -145,7 +148,7 @@ async function detectFrame({ bitmap, timestamp }) {
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === "init") await init(data);
-    else if (data.type === "frame") await detectFrame(data);
+    else if (data.type === "frame") await processFrame(data);
   } catch (error) {
     console.error(error);
     postMessage({ type: "error", stage: data.type === "init" ? "load" : "detect" });

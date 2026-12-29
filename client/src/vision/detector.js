@@ -55,7 +55,7 @@ export function preprocess(cv, frame, size = INPUT_SIZE) {
   }
 }
 
-function iou(a, b) {
+export function iou(a, b) {
   const width = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
   const height = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1);
   if (width <= 0 || height <= 0) return 0;

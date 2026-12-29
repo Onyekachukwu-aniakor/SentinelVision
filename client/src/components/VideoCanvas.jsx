@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-function drawBoxes(canvas, { detections, width, height }) {
+function drawBoxes(canvas, { tracks, width, height }) {
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
 
@@ -17,8 +17,8 @@ function drawBoxes(canvas, { detections, width, height }) {
   context.font = `600 ${fontSize}px system-ui, sans-serif`;
   context.textBaseline = "middle";
 
-  for (const { x1, y1, x2, y2, className, score } of detections) {
-    const label = `${className} ${Math.round(score * 100)}%`;
+  for (const { x1, y1, x2, y2, score, trackId } of tracks) {
+    const label = `#${trackId} ${Math.round(score * 100)}%`;
     const labelWidth = context.measureText(label).width + fontSize;
     const labelY = Math.max(0, y1 - labelHeight);
 

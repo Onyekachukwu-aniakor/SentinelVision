@@ -1,4 +1,4 @@
-"""Exports YOLO11n to ONNX and saves the results detector.test.js compares against.
+"""Exports YOLO11n to ONNX and saves the results the vision tests compare against.
 
 Only needed when the model or the test images change. Run it with ultralytics, onnx,
 onnxslim and onnxruntime installed in a virtual environment outside OneDrive:
@@ -11,9 +11,13 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import cv2
+import numpy as np
 from ultralytics import YOLO
+from ultralytics.engine.results import Boxes
+from ultralytics.trackers.byte_tracker import BYTETracker
 from ultralytics.utils import ASSETS
 
 FIXTURES = Path(__file__).resolve().parent
@@ -56,7 +60,65 @@ def save_expected():
     (FIXTURES / "expected.json").write_text(json.dumps(expected, indent=2) + "\n", encoding="utf-8")
 
 
+
+def save_tracks():
+    """Runs Ultralytics' ByteTrack over made-up walkers and saves which box got which ID."""
+    rng = np.random.default_rng(7)
+    # x, y, width, height, speed x, speed y. The first two cross, and so do the next two.
+    walkers = [
+        (100, 300, 90, 240, 5, 0),
+        (800, 310, 95, 250, -5, 0),
+        (300, 150, 60, 170, 3, 0.4),
+        (620, 200, 60, 170, -2, -0.2),
+        (950, 500, 100, 260, -1, -1.5),
+    ]
+    frames = []
+    for i in range(150):
+        boxes = []
+        for n, (x, y, w, h, vx, vy) in enumerate(walkers):
+            if n == 4 and 60 <= i < 80:  # fully hidden for 20 frames
+                continue
+            cx, cy = x + vx * i, y + vy * i
+            nearest = min(
+                (abs(cx - ox - ovx * i) for k, (ox, _, _, _, ovx, _) in enumerate(walkers) if k // 2 == n // 2 and k != n),
+                default=999,
+            )
+            hidden = n % 2 == 1 and nearest < w  # the one behind gets a weak score
+            score = rng.uniform(0.12, 0.35) if hidden else rng.uniform(0.6, 0.9)
+            if rng.random() < 0.04:
+                continue
+            jitter = rng.normal(0, 0.015, 4) * (w, h, w, h)
+            corners = np.array([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]) + jitter
+            boxes.append([*corners.round(1).tolist(), round(float(score), 3)])
+        if i % 13 == 5:  # a false detection that lasts one frame
+            x, y = rng.uniform(0, 900, 2)
+            boxes.append([round(x, 1), round(y, 1), round(x + 80, 1), round(y + 200, 1), 0.5])
+        frames.append(boxes)
+
+    tracker = BYTETracker(
+        SimpleNamespace(
+            track_high_thresh=0.4,
+            track_low_thresh=0.1,
+            new_track_thresh=0.4,
+            track_buffer=30,
+            match_thresh=0.8,
+            fuse_score=True,
+        )
+    )
+    result = []
+    for boxes in frames:
+        rows = np.array([[*box, 0] for box in boxes], dtype=np.float32).reshape(-1, 6)
+        tracks = tracker.update(Boxes(rows, (1080, 1920)))
+        # Rows are x1, y1, x2, y2, track ID, score, class, box index.
+        ids = {int(row[7]): int(row[4]) for row in tracks}
+        result.append([[*box, ids.get(k)] for k, box in enumerate(boxes)])
+    lines = ",\n".join(json.dumps(frame, separators=(",", ":")) for frame in result)
+    (FIXTURES / "tracks.json").write_text(f"[\n{lines}\n]\n", encoding="utf-8")
+    print("tracks", len({box[5] for frame in result for box in frame} - {None}), "IDs")
+
+
 if __name__ == "__main__":
     save_images()
     export_model()
     save_expected()
+    save_tracks()

@@ -6,12 +6,12 @@ Real-time incident detection and monitoring. SentinelVision will detect and trac
 
 ## Status
 
-Phases 1 and 2 of 10 are complete. The [Monitor page](https://sentinelvision-client.vercel.app/monitor) detects people from your webcam and draws a box around each one. Tracking is next, in phase 3. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
+Phases 1 to 3 of 10 are complete. The [Monitor page](https://sentinelvision-client.vercel.app/monitor) detects people from your webcam and gives each one an ID that stays with them as they move. Incident rules are next, in phase 4. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
 
 ## Stack
 
 - **Client:** React, Vite, Tailwind CSS v4, React Router, Axios
-- **Vision, in a Web Worker:** OpenCV.js prepares each frame, and YOLO11n finds people through ONNX Runtime Web, using WebGPU or, without it, WASM
+- **Vision, in a Web Worker:** OpenCV.js prepares each frame, and YOLO11n finds people through ONNX Runtime Web, using WebGPU or, without it, WASM. ByteTrack, written in this repo, links the boxes from frame to frame
 - **Server:** Node, Express 5, Zod, Drizzle ORM, Neon Postgres
 - **Hosting:** two Vercel projects, with root directories `client` and `server`
 
@@ -39,7 +39,7 @@ The Vite dev server forwards `/api` to the API.
 
 Run `npm run lint` and `npm test` in either folder, and `npm run build` in `client/`. The tests need no database: the schema tests apply the real migrations to an in-memory Postgres.
 
-`client/tests/detector.test.js` checks the browser pipeline against saved results from Ultralytics in Python. `client/tests/fixtures/generate.py` recreates the model file and those results.
+`client/tests/detector.test.js` and `client/tests/byteTrack.test.js` check detection and tracking against saved results from Ultralytics in Python. `client/tests/fixtures/generate.py` recreates the model file and those results.
 
 ## Deployment
 

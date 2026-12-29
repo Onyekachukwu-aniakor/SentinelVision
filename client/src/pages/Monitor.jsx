@@ -7,7 +7,8 @@ const MODEL = {
   modelUrl: "/yolo11n.onnx",
   labelsUrl: "/yolo11n.labels.json",
   classes: ["person"],
-  scoreThreshold: 0.25,
+  // Low on purpose: ByteTrack uses weak boxes to follow people who are partly hidden.
+  scoreThreshold: 0.1,
 };
 
 const CAMERA_ERRORS = {
@@ -144,8 +145,8 @@ export default function Monitor() {
     openCamera();
   }
 
-  const onResult = useCallback(({ detections, durationMs }) => {
-    setStats({ people: detections.length, durationMs: Math.round(durationMs) });
+  const onResult = useCallback(({ tracks, durationMs }) => {
+    setStats({ people: tracks.length, durationMs: Math.round(durationMs) });
   }, []);
 
   return (
@@ -195,7 +196,7 @@ export default function Monitor() {
         <VideoCanvas stream={stream} worker={model.worker} onResult={onResult} />
       ) : (
         <p className="grid aspect-video place-items-center rounded-lg border border-dashed border-edge px-6 text-center text-content-muted">
-          Start the camera to detect people. The video stays on this device.
+          Start the camera to detect and track people. The video stays on this device.
         </p>
       )}
 

@@ -88,6 +88,35 @@ describe("Monitor", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("asks for weak boxes and counts tracked people", async () => {
+    HTMLCanvasElement.prototype.getContext.mockReturnValue({
+      clearRect: vi.fn(),
+      strokeRect: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      measureText: () => ({ width: 50 }),
+    });
+    await startMonitor(fakeCamera());
+    expect(workers[0].postMessage.mock.calls[0][0].scoreThreshold).toBeLessThanOrEqual(0.1);
+
+    const person = { className: "person", score: 0.9, x1: 0, y1: 0, x2: 50, y2: 90 };
+    workers[0].send({ type: "ready", backend: "webgpu" });
+    workers[0].send({
+      type: "result",
+      tracks: [
+        { ...person, trackId: 4 },
+        { ...person, trackId: 7 },
+      ],
+      width: 640,
+      height: 480,
+      durationMs: 100,
+    });
+
+    expect(screen.getByText(/People in view/).textContent).toContain("People in view: 2");
+    const { fillText } = HTMLCanvasElement.prototype.getContext();
+    expect(fillText.mock.calls.map(([label]) => label)).toEqual(["#4 90%", "#7 90%"]);
+  });
+
   it("turns the camera off when stopped", async () => {
     const camera = fakeCamera();
     await startMonitor(camera);
