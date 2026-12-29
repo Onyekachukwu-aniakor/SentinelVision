@@ -6,6 +6,7 @@ import ThemeSwitcher from "../components/ThemeSwitcher.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 const GITHUB = "https://github.com/Onyekachukwu-aniakor/SentinelVision";
+const PORTFOLIO = "https://myportfolio-two-iota-99.vercel.app/";
 
 const SECTIONS = {
   "#how": "How it works",
@@ -353,42 +354,12 @@ function HowItIsBuilt() {
 
 function Footer() {
   return (
-    <footer className="px-5 py-10 text-sm text-content-muted sm:px-8">
-      <div className={`${inner} grid gap-8 lg:grid-cols-[8fr_5fr]`}>
-        <div className="flex max-w-2xl flex-col gap-2">
-          <p>
-            Built with React, Vite, Tailwind CSS, ONNX Runtime Web, Express and Drizzle. Next:
-            helmet detection, and an assistant that answers questions about your alerts.
-          </p>
-          <p>
-            Open source under AGPL-3.0. Video:{" "}
-            <a href="https://github.com/intel-iot-devkit/sample-videos" className={linkStyle}>
-              Intel IoT DevKit sample videos
-            </a>
-            , trimmed and made smaller, under{" "}
-            <a href="https://creativecommons.org/licenses/by/4.0/" className={linkStyle}>
-              CC BY 4.0
-            </a>
-            .
-          </p>
-        </div>
-        <nav aria-label="Footer" className="flex flex-wrap items-start gap-x-6 gap-y-3 text-base">
-          <a href={GITHUB} className={linkStyle}>
-            GitHub
-          </a>
-          <Link to="/demo" className={linkStyle}>
-            Demo
-          </Link>
-          <Link to="/monitor" className={linkStyle}>
-            Monitor
-          </Link>
-          <Link to="/incidents" className={linkStyle}>
-            History
-          </Link>
-          <Link to="/analytics" className={linkStyle}>
-            Analytics
-          </Link>
-        </nav>
+    <footer className="px-5 py-10 sm:px-8">
+      <div className={`${inner} flex flex-wrap items-center justify-between gap-x-6 gap-y-4`}>
+        <p className="font-semibold">Aniakor Onyekachukwu</p>
+        <a href={PORTFOLIO} className={mainButton}>
+          My Portfolio
+        </a>
       </div>
     </footer>
   );

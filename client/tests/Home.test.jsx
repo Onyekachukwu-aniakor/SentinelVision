@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Home from "../src/pages/Home.jsx";
@@ -42,6 +42,15 @@ it("leads to the demo and the code", () => {
   const demos = screen.getAllByRole("link", { name: "Try the live demo" });
   expect(demos.map((link) => link.getAttribute("href"))).toEqual(["/demo", "/demo"]);
   expect(screen.getByRole("link", { name: "View the code" }).href).toContain("github.com");
+});
+
+it("shows only the author and the portfolio in the footer", () => {
+  open();
+  const footer = screen.getByRole("contentinfo");
+  expect(footer.textContent).toBe("Aniakor OnyekachukwuMy Portfolio");
+  expect(within(footer).getByRole("link", { name: "My Portfolio" }).href).toBe(
+    "https://myportfolio-two-iota-99.vercel.app/",
+  );
 });
 
 it("plays a clip only while it is on the screen", async () => {
