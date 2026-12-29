@@ -37,11 +37,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("leads to the demo and the code", () => {
+it("leads to the demo", () => {
   open();
   const demo = screen.getByRole("link", { name: "Try the live demo" });
   expect(demo.getAttribute("href")).toBe("/demo");
-  expect(screen.getByRole("link", { name: "View the code" }).href).toContain("github.com");
 });
 
 it("shows only the author and the portfolio in the footer", () => {

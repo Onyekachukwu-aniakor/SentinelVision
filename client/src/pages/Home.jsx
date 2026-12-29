@@ -5,7 +5,6 @@ import DetectionVideo from "../components/DetectionVideo.jsx";
 import ThemeSwitcher from "../components/ThemeSwitcher.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
-const GITHUB = "https://github.com/Onyekachukwu-aniakor/SentinelVision";
 const PORTFOLIO = "https://myportfolio-two-iota-99.vercel.app/";
 
 const SECTIONS = {
@@ -71,9 +70,8 @@ const band = "scroll-mt-16 px-5 py-16 sm:px-8 lg:py-24";
 const inner = "mx-auto max-w-7xl";
 const title = "heading text-3xl sm:text-4xl lg:text-5xl";
 const lead = "mt-4 max-w-2xl text-lg text-content-muted";
-const button = "inline-flex min-h-12 items-center rounded-md border-2 px-5 font-semibold";
-const mainButton = `${button} border-accent bg-accent text-on-accent hover:opacity-90`;
-const otherButton = `${button} border-edge hover:border-content-muted`;
+const mainButton =
+  "inline-flex min-h-12 items-center rounded-md border-2 border-accent bg-accent px-5 font-semibold text-on-accent hover:opacity-90";
 
 function List({ items }) {
   return (
@@ -229,14 +227,9 @@ export default function Home() {
                 enter a restricted area or stay too long. The AI runs in your browser, so the video
                 never leaves your device.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link to="/demo" className={mainButton}>
-                  Try the live demo
-                </Link>
-                <a href={GITHUB} className={otherButton}>
-                  View the code
-                </a>
-              </div>
+              <Link to="/demo" className={`${mainButton} mt-8`}>
+                Try the live demo
+              </Link>
               <p className="mt-4">The demo needs no account or camera.</p>
             </div>
             <figure className="min-w-0">
