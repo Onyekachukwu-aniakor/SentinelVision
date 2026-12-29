@@ -1,0 +1,100 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+export const severity = pgEnum("severity", ["low", "medium", "high"]);
+export const zoneType = pgEnum("zone_type", ["restricted", "monitored"]);
+export const incidentType = pgEnum("incident_type", ["intrusion", "loitering", "no_helmet"]);
+
+const id = () => uuid().primaryKey().defaultRandom();
+const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const ownerId = () =>
+  uuid()
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" });
+
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    name: text().notNull(),
+    email: text().notNull(),
+    passwordHash: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex("users_email_unique").on(sql`lower(${table.email})`)],
+);
+
+export const cameras = pgTable(
+  "cameras",
+  {
+    id: id(),
+    userId: ownerId(),
+    name: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("cameras_user_id_idx").on(table.userId)],
+);
+
+export const zones = pgTable(
+  "zones",
+  {
+    id: id(),
+    userId: ownerId(),
+    cameraId: uuid()
+      .notNull()
+      .references(() => cameras.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    // restricted zones raise intrusions, monitored zones raise loitering
+    type: zoneType().notNull(),
+    // [{ x, y }, ...] as 0-1 fractions of the frame, never pixels
+    points: jsonb().notNull(),
+    thresholdSeconds: integer().notNull(),
+    severity: severity().notNull().default("medium"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("zones_user_id_idx").on(table.userId),
+    index("zones_camera_id_idx").on(table.cameraId),
+    check("zones_threshold_positive", sql`${table.thresholdSeconds} > 0`),
+  ],
+);
+
+export const incidents = pgTable(
+  "incidents",
+  {
+    id: id(),
+    userId: ownerId(),
+    // Created by the browser, so a retried request cannot add a duplicate
+    clientId: uuid().notNull(),
+    cameraId: uuid()
+      .notNull()
+      .references(() => cameras.id, { onDelete: "cascade" }),
+    // Null for rules without a zone, and when the zone is deleted later
+    zoneId: uuid().references(() => zones.id, { onDelete: "set null" }),
+    type: incidentType().notNull(),
+    severity: severity().notNull(),
+    trackId: integer().notNull(),
+    snapshotUrl: text(),
+    snapshotPublicId: text(),
+    occurredAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("incidents_user_client_unique").on(table.userId, table.clientId),
+    index("incidents_user_occurred_idx").on(table.userId, table.occurredAt),
+    index("incidents_camera_id_idx").on(table.cameraId),
+    index("incidents_zone_id_idx").on(table.zoneId),
+  ],
+);

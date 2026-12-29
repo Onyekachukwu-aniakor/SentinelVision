@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Each theme sets these variables. Phase 6 adds light, sunset and high contrast. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #0b1220;
+  --surface-raised: #151e30;
+  --content: #e6edf7;
+  --content-muted: #9fb0c8;
+  --edge: #2a3750;
+  --success: #4ade80;
+  --danger: #f87171;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-content: var(--content);
+  --color-content-muted: var(--content-muted);
+  --color-edge: var(--edge);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+}
+
+body {
+  @apply bg-surface text-content antialiased;
+}

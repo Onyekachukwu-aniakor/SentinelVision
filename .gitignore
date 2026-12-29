@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.vercel/
+.claude/settings.local.json
+*.log
+.DS_Store
+__pycache__/
+.venv/

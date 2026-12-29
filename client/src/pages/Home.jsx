@@ -1,0 +1,46 @@
+import { useEffect, useState } from "react";
+import api from "../api/axios.js";
+
+const STATUS = {
+  checking: { text: "Checking the API…", dot: "bg-content-muted" },
+  connected: { text: "API and database connected", dot: "bg-success" },
+  degraded: { text: "API reached, but the database is unavailable", dot: "bg-danger" },
+  offline: { text: "Could not reach the API", dot: "bg-danger" },
+};
+
+export default function Home() {
+  const [status, setStatus] = useState("checking");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    api
+      .get("/health", { signal: controller.signal })
+      // Check the body too: a misrouted /api can return index.html with a 200.
+      .then(({ data }) => setStatus(data?.status === "ok" ? "connected" : "offline"))
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setStatus(error.response?.data?.status === "degraded" ? "degraded" : "offline");
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  const { text, dot } = STATUS[status];
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-6 px-6 py-12">
+      <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">SentinelVision</h1>
+      <p className="text-lg text-content-muted">
+        Real-time incident detection and monitoring that runs in your browser.
+      </p>
+      <p
+        role="status"
+        className="flex w-fit items-center gap-3 rounded-lg border border-edge bg-surface-raised px-4 py-3"
+      >
+        <span aria-hidden="true" className={`size-2.5 rounded-full ${dot}`} />
+        {text}
+      </p>
+    </main>
+  );
+}

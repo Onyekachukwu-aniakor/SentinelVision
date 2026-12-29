@@ -1,0 +1,242 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+**SentinelVision: Real-Time Incident Detection and Monitoring Platform.** Detects and tracks people in a webcam or video file, and raises an incident when a rule is broken (zone intrusion, loitering, no helmet).
+
+**Status: phase 1 done.** Both apps are scaffolded, deployed and connected to Neon. Anything below that belongs to a later phase is the agreed design, not existing code. Tick phases off as they are finished, and correct this file when the code differs from it.
+
+## Fixed decisions
+
+- **JavaScript (ES modules) everywhere except phase 8**, which is Python in `ml/`. No TypeScript.
+- **MVC with flat folders.** `server/controllers/` is one folder holding every controller file. `models/`, `routes/`, `middleware/`, `config/`, `validators/` and `utils/` sit beside it, directly under `server/`. No subfolders inside them and no wrapper folder (such as `src/`) around them. React is the View.
+- **Vision runs in the browser, never in Express.** Vercel Functions are short-lived and have no GPU.
+- **Python never runs in the live app.** `ml/` produces an ONNX model and a labels file that the client loads.
+- **Client:** React, Vite, Tailwind CSS v4, React Router, Axios, Context API, ONNX Runtime Web, OpenCV.js.
+- **Server:** Node, Express 5, npm, Zod, Drizzle ORM, Neon serverless Postgres, JWT, Cloudinary, Upstash Redis (rate limits), Resend (email), Sentry.
+- **Hosting:** two Vercel projects from one repo, with root directories `client` and `server`.
+
+## System diagram
+
+```
+ ┌──────────── ML: phase 8 only (Python, PC or Colab) ────────────┐
+ │  Label images → train.py → evaluate.py → export.py             │
+ └───────────────────────────────┬────────────────────────────────┘
+                                 ↓ helmet.onnx + helmet.labels.json
+ ┌─────────────────── CLIENT (React, Vercel) ─────────────────────┐
+ │  Webcam / demo video                                           │
+ │        ↓                                                       │
+ │  ┌─ Web Worker ─────────────────────────────────────────────┐  │
+ │  │ OpenCV.js  →  YOLO (ONNX)  →  ByteTrack  →  Incident     │  │
+ │  │ prepare       detect          assign IDs    rules        │  │
+ │  └──────┬──────────────────────────────────────┬────────────┘  │
+ │         ↓ every frame                          ↓ incidents only│
+ │   Boxes and IDs on canvas        On-screen alert + retry queue │
+ └────────────────────────────────────────────────┬───────────────┘
+                                                  ↓ Axios, /api
+ ┌─────────────────── SERVER (Express, Vercel) ───────────────────┐
+ │  Routes → Middleware → Controllers → Models                    │
+ │           rate limit, auth, Zod                                │
+ └──────┬──────────────┬──────────────┬──────────────┬────────────┘
+        ↓              ↓              ↓              ↓
+  Neon Postgres    Cloudinary      Resend         LLM API
+  all app data     snapshots       email alerts   assistant
+```
+
+One incident, end to end:
+
+```
+Person enters zone → YOLO detects → ByteTrack assigns #4 → #4 stays 3 seconds
+  → rule fires → on-screen alert → snapshot uploaded → POST /api/incidents
+  → rate limit → auth → Zod → controller → model → Neon → email → history page
+```
+
+## Core vision components: OpenCV, YOLO, ByteTrack, incident rules
+
+**All four are required and used directly in the app's own code.** Do not replace them with a hosted vision API or another detection or tracking library, and do not leave any of them as a mock once its phase is done.
+
+- **OpenCV:** an open-source image processing library. It prepares video frames and handles zone geometry. Used through OpenCV.js (`@techstark/opencv-js`).
+- **YOLO** ("You Only Look Once"): a fast object detection model. It finds what is in a frame and where. Used as an ONNX file run by `onnxruntime-web`.
+- **ByteTrack:** a multi-object tracking algorithm. It gives each detected person an ID that lasts across frames. Written in JavaScript in this repo.
+- **Incident rules:** this project's own logic. They turn tracked movement into incidents, using zones, time and cooldowns. Written in JavaScript in this repo.
+
+All four run in the browser's Web Worker, in this order, on each processed frame. `visionWorker.js` connects them.
+
+| Step | Component | File in `client/src/vision/` | What it does | Passes on | Phase |
+|---|---|---|---|---|---|
+| 1 | **OpenCV.js** | `detector.js` (frame prep), `incidentRules.js` (zone check) | Resizes and pads frames for YOLO; tests whether a point is inside a zone | Prepared frame | 2, 4 |
+| 2 | **YOLO** (through ONNX Runtime Web) | `detector.js` | Finds objects in one frame, with no memory of earlier frames | Boxes, class names, confidence scores | 2, 8 |
+| 3 | **ByteTrack** | `byteTrack.js` | Links boxes across frames so each person keeps an ID. Matches high-confidence boxes first, then uses low-confidence ones to recover people who are partly hidden | Boxes with track IDs | 3 |
+| 4 | **Incident rules** | `incidentRules.js` | Decides whether tracked behaviour is an incident, using zone, time and cooldown | Incident events | 4, 8 |
+
+Incident rules:
+
+| Rule | Fires when | Default threshold | Phase |
+|---|---|---|---|
+| Zone intrusion | A person stays inside a restricted zone | 3 seconds | 4 |
+| Loitering | A person stays inside a monitored zone for a long time | 60 seconds | 4 |
+| No helmet | A tracked person has no helmet | 3 seconds | 8 |
+
+Intrusion and loitering thresholds and severity are stored per zone, so users can change them.
+
+## Structure
+
+```
+Real Time Computer Vision/
+├── client/
+│   ├── public/          yolo11n.onnx  yolo11n.labels.json  demo.mp4
+│   │                    helmet.onnx  helmet.labels.json (phase 8)
+│   ├── src/
+│   │   ├── api/         axios.js
+│   │   ├── components/  VideoCanvas.jsx  ZoneEditor.jsx  IncidentCard.jsx
+│   │   │                ThemeSwitcher.jsx  CameraNotice.jsx  ErrorState.jsx
+│   │   ├── context/     AuthContext.jsx  ThemeContext.jsx
+│   │   ├── pages/       Home.jsx  Demo.jsx  Login.jsx  Register.jsx  Monitor.jsx
+│   │   │                Incidents.jsx  Analytics.jsx  Assistant.jsx
+│   │   ├── vision/      visionWorker.js  detector.js  byteTrack.js  incidentRules.js
+│   │   ├── utils/       incidentQueue.js
+│   │   ├── App.jsx  main.jsx  index.css
+│   ├── tests/           byteTrack.test.js  incidentRules.test.js  detector.test.js
+│   │                Home.test.jsx
+│   ├── vite.config.js
+│   └── vercel.json
+├── server/
+│   ├── config/          env.js  db.js  cloudinary.js  rateLimit.js  email.js
+│   ├── controllers/     authController.js  cameraController.js  zoneController.js
+│   │                    healthController.js
+│   │                    incidentController.js  uploadController.js
+│   │                    assistantController.js  cronController.js
+│   ├── middleware/      authMiddleware.js  validateMiddleware.js
+│   │                    rateLimitMiddleware.js  errorMiddleware.js
+│   ├── models/          schema.js  userModel.js  cameraModel.js  zoneModel.js
+│   │                    incidentModel.js
+│   ├── routes/          authRoutes.js  cameraRoutes.js  zoneRoutes.js
+│   │                    incidentRoutes.js  uploadRoutes.js  assistantRoutes.js
+│   │                    cronRoutes.js  healthRoutes.js
+│   ├── validators/      authSchema.js  cameraSchema.js  zoneSchema.js
+│   │                    incidentSchema.js  assistantSchema.js
+│   ├── utils/           generateToken.js
+│   ├── migrations/      generated by Drizzle, never hand-edited
+│   ├── tests/           auth.test.js  incident.test.js  ownership.test.js
+│   │                    health.test.js  schema.test.js
+│   ├── drizzle.config.js
+│   ├── vercel.json      cron schedule
+│   └── index.js         entry file: all app setup, see Server rules
+├── ml/                  train.py  evaluate.py  export.py  data.yaml  requirements.txt
+├── evaluation/          clips/  labels.json  assistantQuestions.json  runEvaluation.js
+├── .github/workflows/   ci.yml
+└── README.md
+```
+
+## Commands
+
+The `client/` and `server/` commands work now, but the test files named below arrive in phase 4. `evaluation/` and `ml/` do not exist yet.
+
+```bash
+# In client/ or server/
+npm install
+npm run dev
+npm run lint
+npm test
+npx vitest run tests/incidentRules.test.js                # one file
+npx vitest run tests/incidentRules.test.js -t "cooldown"  # one test
+
+# client/ only
+npm run build
+
+# server/ only, after changing models/schema.js
+npx drizzle-kit generate
+npx drizzle-kit migrate
+
+# From the project root: replay labelled clips through the pipeline (phase 7)
+node evaluation/runEvaluation.js
+
+# In ml/ (phase 8)
+pip install -r requirements.txt
+python train.py
+python evaluate.py
+python export.py
+```
+
+This project is inside OneDrive. Create the Python virtual environment outside it (for example `C:\venvs\sentinelvision`), and exclude `node_modules` from sync if installs are slow or files get locked.
+
+## Vision pipeline rules
+
+- `detector.js` receives its model and labels URLs as arguments. Class numbers come from the labels file and are never hard-coded, so phase 8 can swap models.
+- Preprocessing must match Ultralytics: letterbox to 640×640, RGB order, pixels scaled to 0-1, NCHW layout. A mismatch lowers accuracy without raising an error. `detector.test.js` compares results with saved Python output for the same images.
+- Use WebGPU and fall back to WASM.
+- `byteTrack.js` and `incidentRules.js` are pure modules: no DOM access, and timestamps are passed in, never read from the clock. This lets tests and `evaluation/` run them in Node at video time. For the same reason, the ONNX runtime is passed into `detector.js` (`onnxruntime-web` in the app, `onnxruntime-node` in evaluation).
+- Process only the newest frame. Drop frames while the worker is busy instead of queueing them.
+- A person's position is the bottom centre of their box. Zone points are stored as 0-1 fractions of the frame, never pixels.
+- Rules fire once per incident. Allow a short grace period for missed detections, and a cooldown per zone, because ByteTrack can give the same person a new ID.
+- Helmet rule (phase 8): track `person` boxes, match each `no_helmet` box to the person it overlaps, and fire after 3 seconds.
+
+## Server rules
+
+- **Entry file:** `server/index.js` is the one file that shows the whole server at a glance. It imports `express` and the other app-level packages (such as `cookie-parser`) directly, creates the app with `express()`, applies global middleware, mounts every route file under `/api`, adds the error middleware last, and starts and exports the app. Do not move this setup into another file (such as `app.js` or `server.js`) and import it into `index.js`. Route handlers, queries and service configuration stay in their own folders, and `index.js` imports only what it uses from them.
+- **Ownership:** `cameras`, `zones` and `incidents` each have a `userId`. Every model query filters by the logged-in user's ID, and creating a zone or incident checks that its parent belongs to them. Return 404 for another user's record. `ownership.test.js` covers this.
+- **No duplicate incidents:** the browser creates a UUID (`clientId`) for each incident, and the database has a unique constraint on `(userId, clientId)`. `incidentQueue.js` retries failed requests with the same ID, and a repeat returns the existing record.
+- **Rate limits** use Upstash Redis because memory is not shared between Vercel Functions. Apply them to login, registration, incident creation, uploads and the assistant.
+- **Snapshots** upload from the browser straight to Cloudinary with a signature from `uploadController.js`. Neon stores only the URL and public ID.
+- **Email** is sent for high-severity incidents. Await it before responding, because work left running after the response may be stopped. A failed email must not fail the request.
+- **Assistant:** the LLM chooses from a fixed set of Zod-validated queries scoped to the logged-in user. It never writes SQL. Set a spending cap with the provider.
+- **Privacy:** users can delete their snapshots, and a daily Vercel cron job removes old ones from both Cloudinary and Neon. The cron route checks `CRON_SECRET`.
+
+## Deployment rules
+
+- `server/index.js` ends with `export default app` and calls `app.listen` only when not running on Vercel.
+- `client/vercel.json` rewrites `/api/*` to the server project first, then all other paths to `/index.html`. Axios uses `baseURL: "/api"`, and the Vite dev server proxies `/api` to the local server. Do not call the server domain directly: separate `vercel.app` domains count as different sites, which breaks the login cookie.
+- The JWT is kept in an `httpOnly`, `SameSite=Lax` cookie that is `Secure` in production, never in localStorage.
+- Do not use Socket.IO. Alerts are instant in the browser that is monitoring; other viewers poll.
+
+Server environment variables, validated with Zod in `config/env.js`: `DATABASE_URL`, `JWT_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RESEND_API_KEY`, `SENTRY_DSN`, `CRON_SECRET`, `LLM_API_KEY` (phase 9). Require each one only from the phase that uses it.
+
+The live site is `sentinelvision-client.vercel.app` and the API is `sentinelvision-server.vercel.app`. The local API uses port 4000, because Windows holds port 5000 on the development PC.
+
+## Themes
+
+Dark, light, sunset and high contrast. `ThemeContext` sets `data-theme` on `<html>`, and `index.css` maps CSS variables to Tailwind tokens with `@theme inline`. Components use tokens such as `bg-surface` and `text-content`, never fixed colours. Tailwind v4 is configured in CSS, so there is no `tailwind.config.js`.
+
+## Phases
+
+Build in order. Phases 1-7 are the core version. Do not start 8-10 until phase 7 is live.
+
+```
+CORE:  1 Setup → 2 Detect → 3 Track → 4 Rules → 5 Server → 6 Client → 7 Launch
+                                                                         ↓
+AI UPGRADE:                          10 Polish ← 9 Assistant ← 8 Fine-tune
+```
+
+Where each vision component is used (**Build** = first written, **Update** = changed, **Use** = runs or is measured, unchanged):
+
+| Phase | OpenCV | YOLO | ByteTrack | Incident rules |
+|---|---|---|---|---|
+| 1. Setup | - | - | - | - |
+| 2. Detection | **Build:** frame prep | **Build:** detect people | - | - |
+| 3. Tracking | Use | Use | **Build:** person IDs | - |
+| 4. Incident rules | **Update:** zone check | Use | Use | **Build:** intrusion, loitering |
+| 5. Server | Use | Use | Use: track ID saved | Use: incidents saved |
+| 6. Client | Use | Use: boxes shown | Use: IDs shown | Use: alerts and history |
+| 7. Test and launch | Use | Use: evaluated | Use: evaluated | Use: evaluated |
+| 8. Fine-tuning | Use | **Update:** helmet model | Use: link helmet to person | **Update:** no-helmet rule |
+| 9. AI assistant | - | - | - | Use: saved incidents queried |
+| 10. Polish | Use: timed | Use: WebGPU vs WASM | Use: timed | Use: timed |
+
+- [x] **1. Setup (JS).** Scaffold both apps, connect Neon, create the Drizzle schema and first migration, deploy a blank version. *Done when the live site reaches the API.*
+- [ ] **2. Detection (JS).** Prepare webcam frames with OpenCV.js and run pretrained YOLO on them in a Web Worker, with a loading bar and messages for denied camera, no WebGPU and failed model load. *Done when boxes appear around people on the live site.*
+- [ ] **3. Tracking (JS).** Write ByteTrack in JavaScript and feed it YOLO's boxes, including low-confidence ones. *Done when IDs stay stable as people move and briefly overlap.*
+- [ ] **4. Incident rules (JS).** Zone editor with 0-1 coordinates, OpenCV.js zone check, intrusion and loitering rules timed by ByteTrack ID, grace period, cooldown. *Done when one intrusion creates exactly one alert.*
+- [ ] **5. Server (JS).** Auth, cameras, zones, incidents, ownership checks, rate limits, signed uploads, retry queue, email alerts, snapshot deletion and cleanup. *Done when incidents survive a refresh and a dropped connection, with no duplicates.*
+- [ ] **6. Client (JS).** All pages except Assistant, incident history, analytics, four themes, camera notice. *Done when a user can do everything from the interface.*
+- [ ] **7. Test and launch (JS).** Tests, GitHub Actions, Sentry, no-login demo using `demo.mp4`, README, and an incident evaluation reporting precision, recall and false alarms per hour. *Done when a stranger can try it from a link.*
+- [ ] **8. Fine-tuning (Python in `ml/`, then JS).** Train YOLO on `person`, `helmet` and `no_helmet`, compare it with a baseline on unseen images, export to ONNX, load it in the client and add the no-helmet rule. *Done when mAP, precision and recall are recorded and the rule works in the live app.*
+- [ ] **9. AI assistant (JS).** Answer questions about the user's incidents. *Done when it has been scored on 20-30 questions with known answers.*
+- [ ] **10. Polish (JS).** Compare WebGPU with WASM, record a demo video, finish the README. *Done when every published claim has a measured number.*
+
+## Accepted limits
+
+Do not try to fix these; list them in the README. Monitoring stops when the tab closes, and may pause in a background tab. Browsers cannot open RTSP cameras. ByteTrack can lose someone who is hidden for a long time. Incidents come from the browser, so users could fake their own. The way past the first two is a separate always-on worker that posts to the same API.
+
+Ultralytics YOLO is AGPL-3.0, so the repository is intended to be public under that licence.
