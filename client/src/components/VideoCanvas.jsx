@@ -31,21 +31,39 @@ function drawBoxes(canvas, { tracks, width, height }) {
   }
 }
 
-// Shows the camera and draws the worker's boxes over it. `worker` is null until it is ready.
-// `children` are placed on top, at the size of the video.
-export default function VideoCanvas({ stream, worker, onResult, children }) {
+// Shows a camera's `stream`, or the video file at `src`, and draws the worker's boxes over it.
+// `worker` is null until it is ready. `children` are placed on top, at the size of the video.
+export default function VideoCanvas({
+  stream = null,
+  src,
+  label = "Live camera",
+  playing = true,
+  onEnded,
+  onBlocked,
+  onError,
+  worker,
+  onResult,
+  children,
+}) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
 
   useEffect(() => {
     const video = videoRef.current;
     video.srcObject = stream;
-    // Rejects harmlessly if the stream is replaced before playback starts.
-    video.play().catch(() => {});
     return () => {
       video.srcObject = null;
     };
   }, [stream]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!playing) return video.pause();
+    video.play().catch((error) => {
+      // Any other error is harmless: the video was replaced or paused before it could start.
+      if (error.name === "NotAllowedError") onBlocked?.();
+    });
+  }, [stream, playing, onBlocked]);
 
   useEffect(() => {
     if (!worker) return;
@@ -75,7 +93,7 @@ export default function VideoCanvas({ stream, worker, onResult, children }) {
         if (stopped) bitmap.close();
         else worker.postMessage({ type: "frame", bitmap, timestamp }, [bitmap]);
       } catch {
-        // The camera had no frame to give, so wait for the next one.
+        // The video had no frame to give, so wait for the next one.
         busy = false;
       }
     }
@@ -97,13 +115,22 @@ export default function VideoCanvas({ stream, worker, onResult, children }) {
       else cancelAnimationFrame(handle);
       canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     };
-  }, [stream, worker, onResult]);
+  }, [stream, src, worker, onResult]);
 
   // `children` sit outside the rounded clipping, which would swallow clicks in the corners.
   return (
     <div className="relative rounded-lg border border-edge bg-surface-raised">
       <div className="overflow-hidden rounded-[inherit]">
-        <video ref={videoRef} muted playsInline aria-label="Live camera" className="block w-full" />
+        <video
+          ref={videoRef}
+          src={src}
+          muted
+          playsInline
+          aria-label={label}
+          onEnded={onEnded}
+          onError={onError}
+          className="block w-full"
+        />
         <canvas
           ref={canvasRef}
           aria-hidden="true"

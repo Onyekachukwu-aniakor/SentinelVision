@@ -1,0 +1,344 @@
+{
+  "clips": [
+    {
+      "file": "clips/table.mp4",
+      "source": "https://github.com/intel-iot-devkit/sample-videos/blob/master/one-by-one-person-detection.mp4",
+      "width": 768,
+      "height": 432,
+      "zones": [
+        {
+          "name": "Table",
+          "type": "monitored",
+          "thresholdSeconds": 8,
+          "severity": "medium",
+          "points": [
+            { "x": 0.45, "y": 0.65 },
+            { "x": 0.8, "y": 0.65 },
+            { "x": 0.8, "y": 1 },
+            { "x": 0.45, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 6.7, "leave": 19, "who": "grey cardigan" },
+            { "enter": 22.9, "leave": 44.3, "who": "cap, long sleeves" },
+            { "enter": 50.6, "leave": 69.3, "who": "black top, long hair" },
+            { "enter": 75.4, "leave": 85.9, "who": "cap, short sleeves" },
+            { "enter": 92.4, "leave": 118.8, "who": "grey jumper" },
+            { "enter": 124, "leave": 135.2, "who": "grey shirt" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/studio.mp4",
+      "source": "https://github.com/intel-iot-devkit/sample-videos/blob/master/people-detection.mp4",
+      "width": 768,
+      "height": 432,
+      "zones": [
+        {
+          "name": "Left side",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0.1, "y": 0.48 },
+            { "x": 0.5, "y": 0.48 },
+            { "x": 0.5, "y": 1 },
+            { "x": 0.1, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 1.4, "leave": 3.1, "who": "skirt" },
+            { "enter": 14.8, "leave": 19.2, "who": "black shirt" },
+            { "enter": 16.6, "leave": 20, "unsure": true, "who": "denim jacket" },
+            { "enter": 28.3, "leave": 32.4, "who": "striped shirt" },
+            { "enter": 44, "leave": 45.8, "who": "blue shirt" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/car-park.mp4",
+      "source": "https://github.com/intel-iot-devkit/sample-videos/blob/master/person-bicycle-car-detection.mp4",
+      "width": 768,
+      "height": 432,
+      "zones": [
+        {
+          "name": "Car park",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 1.3, "leave": 7.1, "who": "walker" },
+            { "enter": 24.6, "leave": 29.4, "who": "cyclist" },
+            { "enter": 40.3, "leave": 46, "who": "walker" },
+            { "enter": 44.7, "leave": 49.9, "who": "cyclist" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/shop.mp4",
+      "source": "https://github.com/intel-iot-devkit/sample-videos/blob/master/store-aisle-detection.mp4",
+      "width": 720,
+      "height": 404,
+      "zones": [
+        {
+          "name": "Left aisle",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0.22, "y": 0.38 },
+            { "x": 0.36, "y": 0.36 },
+            { "x": 0.33, "y": 0.5 },
+            { "x": 0.25, "y": 0.85 },
+            { "x": 0.18, "y": 1 },
+            { "x": 0, "y": 1 },
+            { "x": 0, "y": 0.9 }
+          ],
+          "visits": [
+            { "enter": 25.8, "leave": 65.4, "who": "blue jacket" },
+            { "enter": 28, "leave": 65.4, "who": "black coat" },
+            { "enter": 52.5, "leave": 65.4, "who": "black T-shirt" }
+          ]
+        },
+        {
+          "name": "Right aisle",
+          "type": "monitored",
+          "thresholdSeconds": 20,
+          "severity": "medium",
+          "points": [
+            { "x": 0.5, "y": 0.22 },
+            { "x": 0.6, "y": 0.22 },
+            { "x": 0.66, "y": 0.48 },
+            { "x": 0.85, "y": 1 },
+            { "x": 0.58, "y": 1 },
+            { "x": 0.58, "y": 0.7 },
+            { "x": 0.52, "y": 0.5 }
+          ],
+          "visits": [
+            { "enter": 10, "leave": 33, "unsure": true, "who": "hat" },
+            { "enter": 12, "leave": 65.4, "who": "green top" },
+            { "enter": 16.5, "leave": 48, "who": "brown jacket" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/lobby.mp4",
+      "source": "https://mevadata-public-01.s3.amazonaws.com/drops-123-r13/2018-03-11/11/2018-03-11.11-25-00.11-30-01.school.G421.r13.avi",
+      "width": 960,
+      "height": 540,
+      "zones": [
+        {
+          "name": "Open floor",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0.5, "y": 0.4 },
+            { "x": 0.65, "y": 0.42 },
+            { "x": 0.8, "y": 0.5 },
+            { "x": 1, "y": 0.62 },
+            { "x": 1, "y": 1 },
+            { "x": 0.5, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 8.7, "leave": 12.3, "who": "first of a group" },
+            { "enter": 9, "leave": 13.8, "who": "group" },
+            { "enter": 10.2, "leave": 14.5, "who": "last of the group" },
+            { "enter": 46.2, "leave": 51.5, "who": "black jacket" },
+            { "enter": 89.8, "leave": 95.6, "who": "black jacket" },
+            { "enter": 219.2, "leave": 225.2, "who": "dark jacket" },
+            { "enter": 245.4, "leave": 249.7, "who": "came in through the door" },
+            { "enter": 269.6, "leave": 273.3, "who": "runner" }
+          ]
+        },
+        {
+          "name": "Seating",
+          "type": "monitored",
+          "thresholdSeconds": 15,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0.28 },
+            { "x": 0.46, "y": 0.28 },
+            { "x": 0.46, "y": 0.65 },
+            { "x": 0.2, "y": 0.65 },
+            { "x": 0, "y": 0.5 }
+          ],
+          "visits": [
+            { "enter": 5.5, "leave": 8.5, "who": "group" },
+            { "enter": 52.3, "leave": 79.4, "who": "black jacket" },
+            { "enter": 226, "leave": 229, "who": "dark jacket" },
+            { "enter": 266, "leave": 269, "who": "runner" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/waiting-room.mp4",
+      "source": "https://mevadata-public-01.s3.amazonaws.com/drops-123-r13/2018-03-11/11/2018-03-11.11-25-00.11-30-00.bus.G331.r13.avi",
+      "width": 960,
+      "height": 540,
+      "zones": [
+        {
+          "name": "Whole room",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": []
+        }
+      ]
+    },
+    {
+      "file": "clips/bus-tunnel.mp4",
+      "source": "https://mevadata-public-01.s3.amazonaws.com/drops-123-r13/2018-03-11/11/2018-03-11.11-25-00.11-30-00.bus.G508.r13.avi",
+      "width": 960,
+      "height": 540,
+      "zones": [
+        {
+          "name": "Tunnel",
+          "type": "monitored",
+          "thresholdSeconds": 60,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0.45 },
+            { "x": 0.2, "y": 0.42 },
+            { "x": 0.6, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 0, "leave": 300, "who": "black jacket" }
+          ]
+        },
+        {
+          "name": "Far bench",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0.45 },
+            { "x": 0.2, "y": 0.42 },
+            { "x": 0.3, "y": 0.62 },
+            { "x": 0, "y": 0.66 }
+          ],
+          "visits": [
+            { "enter": 261.2, "leave": 300, "who": "black jacket" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/entrance.mp4",
+      "source": "https://mevadata-public-01.s3.amazonaws.com/drops-123-r13/2018-03-11/11/2018-03-11.11-25-00.11-30-00.school.G420.r13.avi",
+      "width": 960,
+      "height": 540,
+      "zones": [
+        {
+          "name": "Inside the doors",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0.36, "y": 0.66 },
+            { "x": 0.5, "y": 0.62 },
+            { "x": 0.8, "y": 0.78 },
+            { "x": 0.7, "y": 0.95 },
+            { "x": 0.5, "y": 0.85 },
+            { "x": 0.35, "y": 0.78 }
+          ],
+          "visits": [
+            { "enter": 0, "leave": 3.2, "who": "pair" },
+            { "enter": 18.7, "leave": 21.6, "who": "first of a group" },
+            { "enter": 20, "leave": 22.8, "who": "group" },
+            { "enter": 21.5, "leave": 25, "who": "last of the group" },
+            { "enter": 39.3, "leave": 45.5, "who": "holds the door" },
+            { "enter": 42.5, "leave": 47.5, "unsure": true, "who": "group" },
+            { "enter": 53.2, "leave": 55.2, "who": "grey coat" },
+            { "enter": 64.3, "leave": 66, "who": "first of two" },
+            { "enter": 65.3, "leave": 68.2, "who": "second of two" },
+            { "enter": 93.2, "leave": 97.2, "who": "closes the door" },
+            { "enter": 105.6, "leave": 109.2, "who": "brown coat" },
+            { "enter": 164.8, "leave": 167.4, "who": "white shirt" },
+            { "enter": 165.7, "leave": 169, "who": "dark jacket" },
+            { "enter": 192.3, "leave": 194.8, "who": "black jacket" },
+            { "enter": 221.7, "leave": 226.3, "who": "child" },
+            { "enter": 222.1, "leave": 226.4, "who": "adult with the child" },
+            { "enter": 232.7, "leave": 235.3, "who": "adult carrying a child" },
+            { "enter": 250.4, "leave": 257.7, "who": "waits at the door" },
+            { "enter": 256.6, "leave": 260, "who": "follows" },
+            { "enter": 268.4, "leave": 271.2, "who": "first of two" },
+            { "enter": 268.6, "leave": 271.5, "who": "second of two" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/courtyard.mp4",
+      "source": "https://mevadata-public-01.s3.amazonaws.com/drops-123-r13/2018-03-11/11/2018-03-11.11-25-01.11-30-01.school.G638.r13.avi",
+      "width": 960,
+      "height": 540,
+      "zones": [
+        {
+          "name": "Courtyard",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0.24, "y": 0.64 },
+            { "x": 0.58, "y": 0.56 },
+            { "x": 0.75, "y": 0.52 },
+            { "x": 0.7, "y": 1 },
+            { "x": 0.35, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 189, "leave": 196, "who": "dark jacket, then waits outside the zone" },
+            { "enter": 240.3, "leave": 250.2, "who": "black jacket" },
+            { "enter": 254, "leave": 255.3, "who": "cuts the corner" },
+            { "enter": 293, "leave": 299.1, "who": "dark clothes, turns back" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/driveway.mp4",
+      "source": "https://mevadata-public-01.s3.amazonaws.com/drops-123-r13/2018-03-11/11/2018-03-11.11-25-04.11-30-04.school.G300.r13.avi",
+      "width": 960,
+      "height": 540,
+      "zones": [
+        {
+          "name": "Pavement",
+          "type": "restricted",
+          "thresholdSeconds": 5,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0.65 },
+            { "x": 0.3, "y": 0.41 },
+            { "x": 0.54, "y": 0.6 },
+            { "x": 0.38, "y": 0.9 },
+            { "x": 0.3, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 0, "leave": 3.2, "who": "pair" },
+            { "enter": 50.4, "leave": 53.4, "who": "passer-by, partly hidden" },
+            { "enter": 148.5, "leave": 151.3, "who": "passer-by, partly hidden" },
+            { "enter": 204.5, "leave": 207.3, "who": "passer-by, partly hidden" },
+            { "enter": 214.5, "leave": 217.8, "who": "passer-by, partly hidden" }
+          ]
+        }
+      ]
+    }
+  ]
+}

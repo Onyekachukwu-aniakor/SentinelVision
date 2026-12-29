@@ -2,7 +2,12 @@ import { Link, NavLink } from "react-router";
 import AccountMenu from "./AccountMenu.jsx";
 import ThemeSwitcher from "./ThemeSwitcher.jsx";
 
-const PAGES = { "/monitor": "Monitor", "/incidents": "History", "/analytics": "Analytics" };
+const PAGES = {
+  "/demo": "Demo",
+  "/monitor": "Monitor",
+  "/incidents": "History",
+  "/analytics": "Analytics",
+};
 
 // The top of the main pages. `keepOpen` opens the other pages in a new tab, because leaving the
 // monitor stops the camera. `children` go beside the title.

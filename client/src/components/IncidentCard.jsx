@@ -34,7 +34,7 @@ export default function IncidentCard({ incident, onDismiss, onDelete, onDeletePh
       )}
       <div className="mt-2 flex gap-4">
         {STATES[state] && <span className="text-sm text-content-muted">{STATES[state]}</span>}
-        {snapshotUrl && (
+        {snapshotUrl && onDeletePhoto && (
           <button type="button" className={buttonStyle} onClick={onDeletePhoto}>
             Delete photo
           </button>

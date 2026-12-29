@@ -5,6 +5,7 @@ import { useAuth } from "./context/AuthContext.jsx";
 import Account from "./pages/Account.jsx";
 import Analytics from "./pages/Analytics.jsx";
 import ConfirmEmail from "./pages/ConfirmEmail.jsx";
+import Demo from "./pages/Demo.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import Home from "./pages/Home.jsx";
 import Incidents from "./pages/Incidents.jsx";
@@ -50,6 +51,7 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/confirm-email" element={<ConfirmEmail />} />
+      <Route path="/demo" element={<Demo />} />
       <Route path="/monitor" element={<MonitorRoute />} />
       <Route
         path="/account"

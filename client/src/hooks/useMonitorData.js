@@ -17,13 +17,13 @@ const lastCamera = (userId) => `camera ${userId}`;
 
 // The cameras, zones and incidents on the Monitor page. They are saved to the server for a
 // signed-in user, and kept in memory for a visitor, who has no cameras. Mount again when the
-// user changes.
-export function useMonitorData(user) {
+// user changes. The demo has no user, and gives the zones to start with.
+export function useMonitorData(user, firstZones = []) {
   const userId = user?.id;
   const [cameras, setCameras] = useState([]);
   const [cameraId, setCameraId] = useState(null);
   // The zones of every camera. `zones` below are the ones of the chosen camera.
-  const [allZones, setZones] = useState([]);
+  const [allZones, setZones] = useState(firstZones);
   const [incidents, setIncidents] = useState([]);
   const [status, setStatus] = useState(userId ? "loading" : "ready");
   const [problem, setProblem] = useState(null);
@@ -97,7 +97,14 @@ export function useMonitorData(user) {
     return () => queue.current.stop();
   }, [userId, update]);
 
-  const addIncidents = useCallback((added, photo) => {
+  // Takes the incidents and the photo from one result of the worker.
+  const addIncidents = useCallback((started, photo) => {
+    if (!started.length) return;
+    const added = started.map(({ timestamp, ...incident }) => ({
+      ...incident,
+      clientId: crypto.randomUUID(),
+      occurredAt: new Date(Date.now() - (performance.now() - timestamp)).toISOString(),
+    }));
     const saving = Boolean(queue.current);
     setIncidents((current) =>
       merge(

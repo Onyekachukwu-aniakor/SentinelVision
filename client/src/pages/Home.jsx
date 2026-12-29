@@ -38,7 +38,8 @@ export default function Home() {
       <title>SentinelVision</title>
       <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">SentinelVision</h1>
       <p className="text-lg text-content-muted">
-        Real-time incident detection and monitoring that runs in your browser.
+        Real-time incident detection and monitoring that runs in your browser. The demo needs no
+        account or camera.
       </p>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Link
@@ -46,6 +47,12 @@ export default function Home() {
           className="rounded-md bg-accent px-5 py-2.5 font-medium text-on-accent hover:opacity-90"
         >
           Open the monitor
+        </Link>
+        <Link
+          to="/demo"
+          className="rounded-md border border-edge px-5 py-2.5 font-medium hover:border-content-muted"
+        >
+          Try the demo
         </Link>
         {user && (
           <>

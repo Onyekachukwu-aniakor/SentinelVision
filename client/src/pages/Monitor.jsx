@@ -4,23 +4,17 @@ import CameraNotice from "../components/CameraNotice.jsx";
 import CameraPicker from "../components/CameraPicker.jsx";
 import EmailNotice from "../components/EmailNotice.jsx";
 import ErrorState from "../components/ErrorState.jsx";
+import FrameStats from "../components/FrameStats.jsx";
 import IncidentCard from "../components/IncidentCard.jsx";
+import ModelStatus from "../components/ModelStatus.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import VideoCanvas from "../components/VideoCanvas.jsx";
 import ZoneEditor from "../components/ZoneEditor.jsx";
 import ZoneOverlay from "../components/ZoneOverlay.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useMonitorData } from "../hooks/useMonitorData.js";
-import { reportError } from "../utils/reportError.js";
+import { useVisionWorker } from "../hooks/useVisionWorker.js";
 import { readSaved, save } from "../utils/storage.js";
-
-const MODEL = {
-  modelUrl: "/yolo11n.onnx",
-  labelsUrl: "/yolo11n.labels.json",
-  classes: ["person"],
-  // Low on purpose: ByteTrack uses weak boxes to follow people who are partly hidden.
-  scoreThreshold: 0.1,
-};
 
 const CAMERA_ERRORS = {
   NotAllowedError: {
@@ -50,17 +44,6 @@ const UNKNOWN_CAMERA_ERROR = {
   message: "Check that it is connected and working, then try again.",
 };
 
-const MODEL_ERRORS = {
-  load: {
-    title: "The detection model could not be loaded",
-    message: "Check your internet connection, then try again.",
-  },
-  detect: {
-    title: "Detection stopped working",
-    message: "The model hit a problem while processing video. Try again to restart it.",
-  },
-};
-
 const QUEUE_PROBLEMS = {
   offline:
     "Some alerts could not be sent yet. They are kept on this device and are sent automatically when the connection works again.",
@@ -71,8 +54,6 @@ const QUEUE_PROBLEMS = {
 const NOTICE = "camera notice seen";
 // The key that remembers which device on this computer shows a saved camera.
 const deviceKey = (cameraId) => `video device ${cameraId ?? "visitor"}`;
-
-const IDLE_MODEL = { status: "idle", percent: 0, backend: null, error: null, worker: null };
 
 const stopStream = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
@@ -97,15 +78,13 @@ export default function Monitor() {
   const { user, status: authStatus, reload: reloadUser } = useAuth();
   const data = useMonitorData(user);
   const { zones, incidents, addIncidents } = data;
+  const { model, loadModel } = useVisionWorker(zones);
   const [stream, setStream] = useState(null);
   const [opening, setOpening] = useState(false);
   const [cameraError, setCameraError] = useState(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [devices, setDevices] = useState([]);
   const [deviceId, setDeviceId] = useState("");
-  // The download starts with the page, to be ready sooner, unless the browser is saving data.
-  const [early] = useState(() => !navigator.connection?.saveData);
-  const [model, setModel] = useState({ ...IDLE_MODEL, status: early ? "loading" : "idle" });
   const [stats, setStats] = useState(null);
   const [draft, setDraft] = useState(null);
   const [savingZone, setSavingZone] = useState(false);
@@ -114,7 +93,6 @@ export default function Monitor() {
 
   const mounted = useRef(false);
   const streamRef = useRef(null);
-  const workerRef = useRef(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -122,62 +100,8 @@ export default function Monitor() {
       mounted.current = false;
       stopStream(streamRef.current);
       streamRef.current = null;
-      workerRef.current?.terminate();
-      workerRef.current = null;
     };
   }, []);
-
-  // `model.worker` is null until the worker is ready for messages.
-  useEffect(() => {
-    model.worker?.postMessage({ type: "zones", zones });
-  }, [model.worker, zones]);
-
-  function startWorker() {
-    const worker = new Worker(new URL("../vision/visionWorker.js", import.meta.url), {
-      type: "module",
-    });
-    workerRef.current = worker;
-
-    const report = ({ error, step, debugIds }, level) =>
-      reportError(error, { level, debugIds, tags: { vision: step } });
-    const fail = (step) => {
-      worker.terminate();
-      workerRef.current = null;
-      setStats(null);
-      setModel({ ...IDLE_MODEL, status: "error", error: MODEL_ERRORS[step] });
-    };
-
-    worker.addEventListener("message", ({ data }) => {
-      if (data.type === "progress") setModel((m) => ({ ...m, percent: data.percent }));
-      if (data.type === "ready") {
-        setModel({ ...IDLE_MODEL, status: "ready", backend: data.backend, worker });
-      }
-      if (data.type === "warning") report(data, "warning");
-      if (data.type === "error") {
-        report(data);
-        fail(data.step);
-      }
-    });
-    // Fires when the worker script itself cannot be downloaded or run.
-    worker.addEventListener("error", (event) => {
-      // With a message, it is an uncaught error, which Sentry picks up by itself.
-      if (!event.message) {
-        report({ error: new Error("The vision worker could not be loaded"), step: "load" });
-      }
-      fail("load");
-    });
-    worker.postMessage({ type: "init", ...MODEL });
-  }
-
-  useEffect(() => {
-    if (early) startWorker();
-  }, [early]);
-
-  function loadModel() {
-    if (workerRef.current) return;
-    setModel({ ...IDLE_MODEL, status: "loading" });
-    startWorker();
-  }
 
   function closeCamera() {
     stopStream(streamRef.current);
@@ -243,14 +167,8 @@ export default function Monitor() {
 
   const onResult = useCallback(
     ({ tracks, incidents: started, photo, durationMs }) => {
-      setStats({ people: tracks.length, durationMs: Math.round(durationMs) });
-      if (!started.length) return;
-      const added = started.map(({ timestamp, ...incident }) => ({
-        ...incident,
-        clientId: crypto.randomUUID(),
-        occurredAt: new Date(Date.now() - (performance.now() - timestamp)).toISOString(),
-      }));
-      addIncidents(added, photo);
+      setStats({ people: tracks.length, durationMs });
+      addIncidents(started, photo);
     },
     [addIncidents],
   );
@@ -341,28 +259,7 @@ export default function Monitor() {
         />
       )}
       {cameraError && <ErrorState {...cameraError} onRetry={start} />}
-      {model.error && <ErrorState {...model.error} onRetry={loadModel} />}
-
-      {model.status === "loading" && (
-        <div>
-          <label htmlFor="model-progress" className="text-content-muted">
-            {model.percent < 95 ? "Downloading the detection model…" : "Preparing the model…"}
-          </label>
-          <progress
-            id="model-progress"
-            max="100"
-            value={model.percent}
-            className="mt-2 block h-2 w-full appearance-none overflow-hidden rounded bg-edge [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-edge [&::-webkit-progress-value]:bg-accent"
-          />
-        </div>
-      )}
-
-      {model.backend === "wasm" && (
-        <p role="status" className="rounded-lg border border-edge bg-surface-raised px-4 py-3">
-          WebGPU is not available, so detection is running on the processor. It works, but boxes
-          update more slowly.
-        </p>
-      )}
+      <ModelStatus model={model} onRetry={loadModel} />
 
       {data.status === "ready" && (user || (stream && devices.length > 1)) && (
         <CameraPicker
@@ -400,15 +297,7 @@ export default function Monitor() {
                 <span aria-hidden="true" className="size-2.5 rounded-full bg-danger" />
                 Camera on
               </p>
-              {stats && (
-                <p>
-                  People in view: <strong className="text-content">{stats.people}</strong>
-                  {" · "}
-                  {stats.durationMs} ms per frame
-                  {" · "}
-                  {model.backend === "webgpu" ? "WebGPU" : "WASM"}
-                </p>
-              )}
+              {model.worker && stats && <FrameStats stats={stats} backend={model.backend} />}
             </div>
           )}
         </div>
