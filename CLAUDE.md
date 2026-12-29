@@ -87,12 +87,13 @@ Intrusion and loitering thresholds and severity are stored per zone, so users ca
 Real Time Computer Vision/
 ├── client/
 │   ├── public/          yolo11n.onnx  yolo11n.labels.json  demo.mp4
+│   │                    home-*.mp4  home-*.jpg (clips and pictures on the home page)
 │   │                    helmet.onnx  helmet.labels.json (phase 8)
 │   ├── src/
 │   │   ├── api/         axios.js
 │   │   ├── components/  VideoCanvas.jsx  ZoneEditor.jsx  ZoneOverlay.jsx  IncidentCard.jsx
 │   │   │                ThemeSwitcher.jsx  CameraNotice.jsx  ErrorState.jsx
-│   │   │                ModelStatus.jsx  FrameStats.jsx
+│   │   │                ModelStatus.jsx  FrameStats.jsx  DetectionVideo.jsx
 │   │   │                CameraPicker.jsx  PageHeader.jsx  SelectField.jsx  BarChart.jsx
 │   │   │                AccountPage.jsx  AccountForm.jsx  AccountMenu.jsx  EmailNotice.jsx
 │   │   ├── context/     AuthContext.jsx  ThemeContext.jsx
@@ -104,6 +105,7 @@ Real Time Computer Vision/
 │   │   ├── vision/      visionWorker.js  openCv.js  detector.js  byteTrack.js
 │   │   │                incidentRules.js
 │   │   ├── utils/       incidentQueue.js  reportError.js  storage.js
+│   │   │                demoZones.js  homeDetections.json
 │   │   ├── App.jsx  main.jsx  index.css  errorReporting.js
 │   ├── tests/           byteTrack.test.js  incidentRules.test.js  detector.test.js
 │   │                Home.test.jsx  Monitor.test.jsx  account.test.jsx  pages.test.jsx
@@ -208,6 +210,7 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 - **Cameras:** a saved camera is a name with its own zones. Which video device shows it is remembered only in the browser, because device IDs differ between computers. Ask for a device with `exact`: with `ideal`, Chrome may open another one.
 - **Camera notice:** shown once per browser, before the first request for the camera.
 - **Demo:** `demo.mp4` waits for the model, then plays once at normal speed. It uses `useMonitorData` without a user, so nothing is saved, even for someone who is signed in. The page must credit the video, which is CC BY 4.0.
+- **Home:** its two clips are cut from `demo.mp4` (11.5 to 31.5 s, and 57.5 to 75.5 s) and play with detections saved from the app's own code in `homeDetections.json`, so the page does not download the model. If detection or the demo zones change, save them again and correct the times in `DetectionVideo.jsx`. The results on the page must match the README. It follows the theme, with Archivo for headings only.
 - **History and Analytics** keep their filters in the address. Older incidents are loaded with `before` and `beforeId`, the last incident on the page, not with page numbers, so new incidents do not shift the list. `GET /api/incidents/summary` counts days and hours in the time zone the browser sends.
 - **Charts** use `BarChart.jsx`, with the `series-1` to `series-3` tokens in that order. Each incident type keeps its colour, and every chart has a table for people who cannot read it by colour.
 - Preferences go through `utils/storage.js`, because `localStorage` throws when the browser blocks it.

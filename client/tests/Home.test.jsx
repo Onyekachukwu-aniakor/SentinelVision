@@ -1,30 +1,89 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import api from "../src/api/axios.js";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Home from "../src/pages/Home.jsx";
+
+let play;
+let pause;
+let observers;
+let reduced;
+
+const open = () => render(<Home />, { wrapper: MemoryRouter });
+const scrollTo = (index, isIntersecting = true) =>
+  act(async () => observers[index]([{ isIntersecting }]));
+const step = (name) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
+
+beforeEach(() => {
+  observers = [];
+  reduced = false;
+  vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback) {
+        observers.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+  pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
+});
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe("Home", () => {
-  it("shows the API as connected", async () => {
-    vi.spyOn(api, "get").mockResolvedValue({ data: { status: "ok" } });
-    render(<Home />, { wrapper: MemoryRouter });
-    expect(await screen.findByText("API and database connected")).toBeTruthy();
-  });
+it("leads to the demo and the code", () => {
+  open();
+  const demos = screen.getAllByRole("link", { name: "Try the live demo" });
+  expect(demos.map((link) => link.getAttribute("href"))).toEqual(["/demo", "/demo"]);
+  expect(screen.getByRole("link", { name: "View the code" }).href).toContain("github.com");
+});
 
-  it("separates a database failure from an unreachable API", async () => {
-    vi.spyOn(api, "get").mockRejectedValue({ response: { data: { status: "degraded" } } });
-    render(<Home />, { wrapper: MemoryRouter });
-    expect(await screen.findByText(/database is unavailable/)).toBeTruthy();
-  });
+it("plays a clip only while it is on the screen", async () => {
+  open();
+  expect(play).not.toHaveBeenCalled();
+  await scrollTo(0);
+  expect(play).toHaveBeenCalledOnce();
+  pause.mockClear();
+  await scrollTo(0, false);
+  expect(pause).toHaveBeenCalledOnce();
+});
 
-  it("does not report success when /api returns the HTML page", async () => {
-    vi.spyOn(api, "get").mockResolvedValue({ data: "<!doctype html>" });
-    render(<Home />, { wrapper: MemoryRouter });
-    expect(await screen.findByText("Could not reach the API")).toBeTruthy();
-  });
+it("does not start a clip by itself when the visitor prefers less motion", async () => {
+  reduced = true;
+  open();
+  await scrollTo(0);
+  expect(play).not.toHaveBeenCalled();
+  fireEvent.click(screen.getAllByRole("button", { name: "Play the video" })[0]);
+  expect(play).toHaveBeenCalledOnce();
+});
+
+it("waits for a click when the browser blocks a clip from starting", async () => {
+  play.mockRejectedValueOnce(Object.assign(new Error(), { name: "NotAllowedError" }));
+  open();
+  await scrollTo(0);
+  expect(screen.getAllByRole("button", { name: "Play the video" })).toHaveLength(1);
+});
+
+it("draws more with each step", () => {
+  open();
+  const person = () => screen.getAllByTestId("person")[1].textContent;
+  expect(step("Raise one alert").getAttribute("aria-pressed")).toBe("true");
+  expect(person()).toBe("Person #610.0 s in Walkway");
+
+  fireEvent.click(step("Find people"));
+  expect(person()).toMatch(/^Person \d+%$/);
+  expect(screen.queryByText("Loitering in Walkway")).toBeNull();
+
+  fireEvent.click(step("Follow them"));
+  expect(person()).toBe("Person #6");
+
+  fireEvent.click(step("Check the zones"));
+  expect(person()).toContain("s in Walkway");
+  expect(screen.queryByText("Loitering in Walkway")).toBeNull();
 });

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
 
 /* Each theme sets these variables. The series colours are for charts, and stay apart for people
    with colour blindness when used in this order. */
@@ -60,6 +61,7 @@
 }
 
 @theme inline {
+  --font-display: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-content: var(--content);
@@ -72,6 +74,21 @@
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
   --color-series-3: var(--series-3);
+}
+
+/* Large headings on the home page. */
+@utility heading {
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+/* Striped floor tape, in the colours of the theme. */
+@utility tape {
+  background: repeating-linear-gradient(-45deg, var(--accent) 0 18px, var(--surface) 18px 36px);
 }
 
 body {
