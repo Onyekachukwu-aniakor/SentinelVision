@@ -4,7 +4,7 @@ import { setImmediate } from "node:timers";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "../src/api/axios.js";
-import { createIncidentQueue } from "../src/utils/incidentQueue.js";
+import { createIncidentQueue, forgetIncidents } from "../src/utils/incidentQueue.js";
 
 const USER = "user-1";
 const photo = new Blob(["jpeg"], { type: "image/jpeg" });
@@ -137,6 +137,23 @@ describe("incident queue", () => {
     const later = open();
     await settle();
     expect(later.onRestored).not.toHaveBeenCalled();
+  });
+
+  it("forgets the incidents of a deleted account, and nobody else's", async () => {
+    answer = () => {
+      throw offline();
+    };
+    await open().add(incident(), null);
+    await settle();
+    await forgetIncidents("user-2");
+    const before = open();
+    await settle();
+    expect(before.onRestored).toHaveBeenCalledTimes(1);
+
+    await forgetIncidents(USER);
+    const after = open();
+    await settle();
+    expect(after.onRestored).not.toHaveBeenCalled();
   });
 
   it("saves the incident without a photo when the upload keeps failing", async () => {

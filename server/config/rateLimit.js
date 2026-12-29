@@ -21,6 +21,9 @@ export const limits = {
   register: limit("register", 20, "1 h"),
   loginIp: limit("login-ip", 100, "15 m"),
   loginEmail: limit("login-email", 10, "15 m"),
+  forgotPassword: limit("forgot-password", 20, "1 h"),
+  // Confirmation and reset emails to one address, whoever asks for them.
+  accountEmails: limit("account-emails", 5, "1 h"),
   incidents: limit("incidents", 60, "1 m"),
   uploads: limit("uploads", 60, "1 m"),
   emails: limit("emails", 20, "1 h"),

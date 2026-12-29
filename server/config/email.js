@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { env } from "./env.js";
 
 // Plain text on purpose: camera and zone names come from users and would need escaping in HTML.
-export async function sendEmail({ to, subject, text, idempotencyKey }) {
+// Resend sends one email per `idempotencyKey`, so give one when the same email may be tried twice.
+export async function sendEmail({ to, subject, text, idempotencyKey = randomUUID() }) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {

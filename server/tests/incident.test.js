@@ -8,7 +8,7 @@ import { sendEmail } from "../config/email.js";
 import { limits } from "../config/rateLimit.js";
 import app from "../index.js";
 import { incidents } from "../models/schema.js";
-import { addCameraAndZone, incidentValues, signUp } from "./testApp.js";
+import { addCameraAndZone, confirmEmail, emailedToken, incidentValues, signUp } from "./testApp.js";
 
 let ada;
 let camera;
@@ -16,6 +16,7 @@ let zone;
 
 beforeAll(async () => {
   ada = await signUp("ada@example.com");
+  await confirmEmail(emailedToken()).expect(204);
   ({ camera, zone } = await addCameraAndZone(ada));
 }, 60_000);
 
@@ -69,6 +70,15 @@ describe("incidents", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
+  it("does not email an address that was never confirmed", async () => {
+    const eve = await signUp("eve@example.com");
+    const own = await addCameraAndZone(eve);
+    sendEmail.mockClear();
+    const values = incidentValues(own.camera, own.zone, { severity: "high" });
+    await eve.post("/api/incidents").send(values).expect(201);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
   it("still saves when the email fails or the email limit is reached", async () => {
     sendEmail.mockRejectedValueOnce(new Error("Resend is down"));
     await post({ severity: "high" }).expect(201);
@@ -98,14 +108,26 @@ describe("photos", () => {
     expect(JSON.stringify(body)).not.toContain("test-secret");
   });
 
-  it("saves the address of a genuine upload and refuses a made-up one", async () => {
-    const { snapshotUrl, publicId } = await postWithPhoto();
-    expect(snapshotUrl).toBe(
-      `https://res.cloudinary.com/test-cloud/image/upload/v1798000000/${publicId}.jpg`,
-    );
+  it("accepts a genuine upload and refuses a made-up one", async () => {
+    const { id, snapshotUrl } = await postWithPhoto();
+    expect(snapshotUrl).toBe(`/api/incidents/${id}/photo`);
 
     await post({ snapshot: { version: 1, signature: "made-up" } }).expect(400);
     await post({ snapshot: uploaded(crypto.randomUUID()) }).expect(400);
+  });
+
+  it("shows a photo only to its owner, through a link that expires", async () => {
+    const { snapshotUrl, publicId } = await postWithPhoto();
+    const { headers } = await ada.get(snapshotUrl).expect(302);
+    const { searchParams } = new URL(headers.location);
+    expect(searchParams.get("public_id")).toBe(publicId);
+    expect(searchParams.get("type")).toBe("authenticated");
+    expect(searchParams.get("expires_at") - Date.now() / 1000).toBeLessThanOrEqual(60);
+
+    await request(app).get(snapshotUrl).expect(401);
+    await (await signUp("nosy@example.com")).get(snapshotUrl).expect(404);
+    const { incident } = (await post()).body;
+    await ada.get(`/api/incidents/${incident.id}/photo`).expect(404);
   });
 
   it("deletes a photo and keeps the incident", async () => {

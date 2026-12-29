@@ -5,7 +5,7 @@ import App from "../src/App.jsx";
 import api from "../src/api/axios.js";
 import { AuthProvider } from "../src/context/AuthContext.jsx";
 
-const user = { id: "u1", name: "Ada", email: "ada@example.com" };
+const user = { id: "u1", name: "Ada", email: "ada@example.com", emailVerified: true };
 const zone = {
   id: "z1",
   cameraId: "c1",
@@ -87,6 +87,74 @@ describe("signing in", () => {
     };
     open("/monitor");
     expect(await screen.findByText(/zones and alerts will not be saved/)).toBeTruthy();
+  });
+});
+
+describe("managing the account", () => {
+  const type = (label, value) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const press = (name) => fireEvent.click(screen.getByRole("button", { name }));
+
+  it("confirms an email only after a click, using the token in the link", async () => {
+    vi.spyOn(api, "post").mockResolvedValue({});
+    open("/confirm-email#the-token");
+    const button = await screen.findByRole("button", { name: "Confirm my email" });
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    expect(await screen.findByText(/Your email is confirmed/)).toBeTruthy();
+    expect(api.post).toHaveBeenCalledWith("/auth/confirm-email", { token: "the-token" });
+  });
+
+  it("explains a used reset link, then changes the password", async () => {
+    vi.spyOn(api, "post").mockImplementationOnce(async () => status(400, "This link has expired"));
+    open("/reset-password#the-token");
+    type(/New password/, "battery staple");
+    press("Change password");
+    expect((await screen.findByRole("alert")).textContent).toBe("This link has expired");
+
+    api.post.mockResolvedValueOnce({});
+    press("Change password");
+    expect(await screen.findByText(/Your password is changed/)).toBeTruthy();
+    expect(api.post).toHaveBeenLastCalledWith("/auth/reset-password", {
+      token: "the-token",
+      password: "battery staple",
+    });
+  });
+
+  it("asks for confirmation on the monitor until the user comes back from the link", async () => {
+    answers["/auth/me"] = () => ({ user: { ...user, emailVerified: false } });
+    vi.spyOn(api, "post").mockResolvedValue({});
+    open("/monitor");
+    fireEvent.click(await screen.findByRole("button", { name: "Send it again" }));
+    expect(await screen.findByText(/Sent\./)).toBeTruthy();
+
+    // A lost connection must not sign the user out of the page.
+    answers["/auth/me"] = () => {
+      throw new Error("Network Error");
+    };
+    document.dispatchEvent(new Event("visibilitychange"));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(screen.getByRole("button", { name: "Send it again" })).toBeTruthy();
+
+    answers["/auth/me"] = () => ({ user });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Send it again" })).toBeNull());
+  });
+
+  it("keeps the account after a wrong password, and deletes it after the right one", async () => {
+    api.delete.mockImplementationOnce(async () => status(403, "That is not your current password"));
+    open("/account");
+    const form = (await screen.findByRole("button", { name: "Delete my account" })).form;
+    const input = form.elements.currentPassword;
+    fireEvent.change(input, { target: { value: "secret" } });
+    press("Delete my account");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/not your current password/);
+
+    press("Delete my account");
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(api.delete).toHaveBeenLastCalledWith("/auth/me", {
+      data: { currentPassword: "secret" },
+    });
   });
 });
 

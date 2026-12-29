@@ -12,10 +12,13 @@
     "dev": "node --watch index.js",
     "start": "node index.js",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "migrate": "drizzle-kit migrate",
+    "migrate:production": "node --env-file=.env.production node_modules/drizzle-kit/bin.cjs migrate"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "@sentry/node": "^11.30.0",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "bcryptjs": "^3.0.3",

@@ -10,13 +10,23 @@ vi.mock("../config/db.js", async () => {
   return { db };
 });
 vi.mock("../config/rateLimit.js", () => {
-  const names = ["register", "loginIp", "loginEmail", "incidents", "uploads", "emails"];
+  const names = [
+    "register",
+    "loginIp",
+    "loginEmail",
+    "forgotPassword",
+    "accountEmails",
+    "incidents",
+    "uploads",
+    "emails",
+  ];
   const limit = () => ({ limit: vi.fn().mockResolvedValue({ success: true }) });
   return { limits: Object.fromEntries(names.map((name) => [name, limit()])) };
 });
-vi.mock("../config/email.js", () => ({ sendEmail: vi.fn() }));
+vi.mock("../config/email.js", () => ({ sendEmail: vi.fn(async () => {}) }));
 vi.mock("../config/cloudinary.js", async (importActual) => ({
   ...(await importActual()),
   deleteImages: vi.fn(),
+  deleteUserImages: vi.fn(),
   findImagesOlderThan: vi.fn().mockResolvedValue([]),
 }));

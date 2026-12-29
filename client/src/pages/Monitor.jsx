@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import AccountMenu from "../components/AccountMenu.jsx";
+import EmailNotice from "../components/EmailNotice.jsx";
 import ErrorState from "../components/ErrorState.jsx";
 import IncidentCard from "../components/IncidentCard.jsx";
 import VideoCanvas from "../components/VideoCanvas.jsx";
@@ -257,6 +258,7 @@ export default function Monitor() {
           onRetry={data.reload}
         />
       )}
+      <EmailNotice />
       {data.problem && (
         <p role="status" className="rounded-lg border border-edge bg-surface-raised px-4 py-3">
           {QUEUE_PROBLEMS[data.problem]}{" "}

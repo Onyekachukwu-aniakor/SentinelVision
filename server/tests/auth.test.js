@@ -11,7 +11,12 @@ const login = (body) => request(app).post("/api/auth/login").send(body);
 describe("accounts", () => {
   it("signs up, stays signed in, and signs out", async () => {
     const agent = await signUp(" Ada@Example.com ");
-    expect(agent.user).toEqual({ id: expect.any(String), name: "Ada", email: "ada@example.com" });
+    expect(agent.user).toEqual({
+      id: expect.any(String),
+      name: "Ada",
+      email: "ada@example.com",
+      emailVerified: false,
+    });
 
     expect((await agent.get("/api/auth/me")).body.user).toEqual(agent.user);
     await agent.post("/api/auth/logout").expect(204);

@@ -1,4 +1,5 @@
 import request from "supertest";
+import { sendEmail } from "../config/email.js";
 import app from "../index.js";
 
 export const PASSWORD = "correct horse";
@@ -11,6 +12,12 @@ export async function signUp(email) {
     .send({ name: "Ada", email, password: PASSWORD });
   return Object.assign(agent, { user: res.body.user });
 }
+
+// The token in the link of the last email sent.
+export const emailedToken = () => sendEmail.mock.lastCall[0].text.match(/#(\S+)/)[1];
+
+export const confirmEmail = (token) =>
+  request(app).post("/api/auth/confirm-email").send({ token });
 
 export const zoneValues = {
   name: "Gate",

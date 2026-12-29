@@ -1,7 +1,9 @@
 import { limits } from "../config/rateLimit.js";
+import { reportError } from "../config/sentry.js";
 
 export const byIp = (req) => req.ip;
 export const byUser = (req) => req.user.id;
+export const byUserEmail = (req) => req.user.email;
 export const byEmail = (req) => req.valid.email;
 
 export const rateLimit = (name, identify) =>
@@ -11,7 +13,7 @@ export const rateLimit = (name, identify) =>
       result = await limits[name].limit(identify(req));
     } catch (error) {
       // The app stays usable when Redis is down.
-      console.error("Rate limit check failed:", error);
+      await reportError(error);
       return next();
     }
     if (result.success) return next();

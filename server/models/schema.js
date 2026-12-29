@@ -31,9 +31,23 @@ export const users = pgTable(
     name: text().notNull(),
     email: text().notNull(),
     passwordHash: text().notNull(),
+    // Null until the user opens the link we email them. No alerts are emailed before that.
+    emailVerifiedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
   (table) => [uniqueIndex("users_email_unique").on(sql`lower(${table.email})`)],
+);
+
+// One row per signed-in browser. Deleting it signs that browser out.
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: id(),
+    userId: ownerId(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("sessions_user_id_idx").on(table.userId)],
 );
 
 export const cameras = pgTable(
@@ -86,6 +100,7 @@ export const incidents = pgTable(
     type: incidentType().notNull(),
     severity: severity().notNull(),
     trackId: integer().notNull(),
+    // No longer used: photos are private, and opened by their public ID.
     snapshotUrl: text(),
     snapshotPublicId: text(),
     occurredAt: timestamp({ withTimezone: true }).notNull(),

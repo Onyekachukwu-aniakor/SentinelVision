@@ -25,6 +25,9 @@ export default function AccountMenu() {
   return (
     <p className="text-content-muted">
       Signed in as {user.name}{" "}
+      <Link to="/account" className={linkStyle}>
+        Account
+      </Link>{" "}
       <button
         type="button"
         className={linkStyle}

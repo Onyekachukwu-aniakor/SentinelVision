@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import api from "../api/axios.js";
+import { forgetIncidents } from "../utils/incidentQueue.js";
 
 // status: "loading" until the server says who is signed in, then "ready", or "error" when it
 // cannot be reached.
@@ -22,6 +23,13 @@ export function AuthProvider({ children }) {
     findUser().then(setState);
   }, []);
 
+  const reload = useCallback(() => findUser().then(setState), []);
+  // Like reload, but a lost connection changes nothing, so it is safe while monitoring.
+  const refresh = useCallback(
+    () => findUser().then((next) => next.user && setState(next)),
+    [],
+  );
+
   const value = useMemo(() => {
     const enter = (path) => async (values) => {
       const { data } = await api.post(path, values);
@@ -30,15 +38,21 @@ export function AuthProvider({ children }) {
     return {
       user,
       status,
-      reload: () => findUser().then(setState),
+      reload,
+      refresh,
       signIn: enter("/auth/login"),
       register: enter("/auth/register"),
       signOut: async () => {
         await api.post("/auth/logout");
         setState({ user: null, status: "ready" });
       },
+      deleteAccount: async (values) => {
+        await api.delete("/auth/me", { data: values });
+        await forgetIncidents(user.id).catch(console.error);
+        setState({ user: null, status: "ready" });
+      },
     };
-  }, [user, status]);
+  }, [user, status, reload, refresh]);
 
   return <AuthContext value={value}>{children}</AuthContext>;
 }

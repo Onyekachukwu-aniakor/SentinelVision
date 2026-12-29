@@ -25,6 +25,14 @@ async function withStore(mode, action) {
   }
 }
 
+// Removes everything kept on this device for a user whose account is deleted.
+export async function forgetIncidents(userId) {
+  const saved = await withStore("readonly", (store) => store.getAll());
+  for (const item of saved.filter((item) => item.userId === userId)) {
+    await withStore("readwrite", (store) => store.delete(item.clientId));
+  }
+}
+
 // Sends the photo straight to Cloudinary. Returns what proves to our server that it arrived, or
 // null after giving up: an incident without a photo is better than none.
 async function uploadPhoto(item) {

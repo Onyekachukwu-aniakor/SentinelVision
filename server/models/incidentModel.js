@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { db } from "../config/db.js";
 import { incidents, zones } from "./schema.js";
 
@@ -11,11 +11,13 @@ const fields = {
   type: incidents.type,
   severity: incidents.severity,
   trackId: incidents.trackId,
-  snapshotUrl: incidents.snapshotUrl,
+  // Our own address, which checks who is asking.
+  snapshotUrl: sql`case when ${incidents.snapshotPublicId} is not null
+    then '/api/incidents/' || ${incidents.id} || '/photo' end`,
   occurredAt: incidents.occurredAt,
 };
 const owned = (userId, id) => and(eq(incidents.userId, userId), eq(incidents.id, id));
-const noSnapshot = { snapshotUrl: null, snapshotPublicId: null };
+const noSnapshot = { snapshotPublicId: null };
 
 const selectIncidents = () =>
   db.select(fields).from(incidents).leftJoin(zones, eq(zones.id, incidents.zoneId));

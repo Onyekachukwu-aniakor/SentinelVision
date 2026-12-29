@@ -2,10 +2,12 @@ import {
   deleteImages,
   isUploadGenuine,
   snapshotPublicId,
-  snapshotUrl,
+  temporaryPhotoUrl,
 } from "../config/cloudinary.js";
 import { sendEmail } from "../config/email.js";
+import { env } from "../config/env.js";
 import { limits } from "../config/rateLimit.js";
+import { reportError } from "../config/sentry.js";
 import { findCamera } from "../models/cameraModel.js";
 import * as incidentModel from "../models/incidentModel.js";
 import { findZone } from "../models/zoneModel.js";
@@ -16,6 +18,8 @@ const notFound = (res, what) => res.status(404).json({ message: `${what} not fou
 
 // Never throws: a failed email must not fail the request that saved the incident.
 async function emailAlert(user, camera, incident) {
+  // Someone else's address could have been used to sign up.
+  if (!user.emailVerified) return;
   try {
     // Stops an account from being used to flood an inbox.
     const { success } = await limits.emails.limit(user.id);
@@ -29,12 +33,12 @@ async function emailAlert(user, camera, incident) {
         `${title}, camera ${camera.name}`,
         `Time: ${incident.occurredAt.toISOString().replace("T", " ").slice(0, 19)} UTC`,
         `Severity: ${incident.severity}`,
-        incident.snapshotUrl ? `Photo: ${incident.snapshotUrl}` : "No photo was saved.",
+        `See it in your account: ${env.APP_URL}/monitor`,
       ].join("\n"),
       idempotencyKey: `incident-${incident.id}`,
     });
   } catch (error) {
-    console.error("Could not send the incident email:", error);
+    await reportError(error);
   }
 }
 
@@ -57,7 +61,6 @@ export async function createIncident(req, res) {
       return res.status(400).json({ message: "The photo was not uploaded", field: "snapshot" });
     }
     values.snapshotPublicId = publicId;
-    values.snapshotUrl = snapshotUrl(publicId, snapshot.version);
   }
 
   const { incident, created } = await incidentModel.createIncident(req.user.id, values);
@@ -72,6 +75,12 @@ async function removeSnapshot(req) {
   if (!found) return false;
   if (found.snapshotPublicId) await deleteImages([found.snapshotPublicId]);
   return true;
+}
+
+export async function showPhoto(req, res) {
+  const found = await incidentModel.findSnapshotId(req.user.id, req.params.id);
+  if (!found?.snapshotPublicId) return notFound(res, "Photo");
+  res.redirect(temporaryPhotoUrl(found.snapshotPublicId));
 }
 
 export async function deleteSnapshot(req, res) {

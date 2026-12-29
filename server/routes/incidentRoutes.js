@@ -4,6 +4,7 @@ import {
   deleteIncident,
   deleteSnapshot,
   listIncidents,
+  showPhoto,
 } from "../controllers/incidentController.js";
 import { requireUser } from "../middleware/authMiddleware.js";
 import { byUser, rateLimit } from "../middleware/rateLimitMiddleware.js";
@@ -17,6 +18,7 @@ router.param("id", validateId);
 
 router.get("/", validate(incidentListSchema, "query"), listIncidents);
 router.post("/", rateLimit("incidents", byUser), validate(incidentSchema), createIncident);
+router.get("/:id/photo", showPhoto);
 router.delete("/:id/snapshot", deleteSnapshot);
 router.delete("/:id", deleteIncident);
 

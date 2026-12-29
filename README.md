@@ -6,7 +6,7 @@ Real-time incident detection and monitoring. SentinelVision will detect and trac
 
 ## Status
 
-Phases 1 to 5 of 10 are complete. The [Monitor page](https://sentinelvision-client.vercel.app/monitor) detects people from your webcam and gives each one an ID that stays with them as they move. Draw a zone on the video to be alerted when someone enters it or stays too long. With an account, your zones and incidents are saved, each incident with a photo, and high-severity ones are emailed to you. Incidents that happen while the connection is down are kept in the browser and sent later, without duplicates. Photos are deleted after 30 days, or sooner if you choose. The remaining pages are next, in phase 6. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
+Phases 1 to 5 of 10 are complete. The [Monitor page](https://sentinelvision-client.vercel.app/monitor) detects people from your webcam and gives each one an ID that stays with them as they move. Draw a zone on the video to be alerted when someone enters it or stays too long. With an account, your zones and incidents are saved, each incident with a photo, and high-severity ones are emailed to you once you confirm your email address. You can reset a forgotten password, and delete your account with everything in it. Photos are private: only you can open them, while signed in. Incidents that happen while the connection is down are kept in the browser and sent later, without duplicates. Photos are deleted after 30 days, or sooner if you choose. The remaining pages are next, in phase 6. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
 
 ## Stack
 
@@ -37,13 +37,15 @@ The Vite dev server forwards `/api` to the API.
 
 ## Checks
 
-Run `npm run lint` and `npm test` in either folder, and `npm run build` in `client/`. The tests need no accounts: they run on an in-memory Postgres with the real migrations, and the other services are faked.
+Run `npm run lint` and `npm test` in either folder, and `npm run build` in `client/`. GitHub Actions runs them on every push, and Vercel runs them before each deployment, so a failing test leaves the previous version live. The tests need no accounts: they run on an in-memory Postgres with the real migrations, and the other services are faked.
 
 `client/tests/detector.test.js` and `client/tests/byteTrack.test.js` check detection and tracking against saved results from Ultralytics in Python. `client/tests/fixtures/generate.py` recreates the model file and those results.
 
 ## Deployment
 
-A push to `main` deploys both projects. The server project needs every variable in `server/.env.example` except `PORT`. `server/vercel.json` schedules the daily photo cleanup. If the server's domain changes, update the rewrite in `client/vercel.json`. Migrations are run by hand with `npx drizzle-kit migrate`.
+A push to `main` deploys both projects. The server project needs every variable in `server/.env.example` except `PORT` and the optional ones. To get reports of errors on the live site, set `SENTRY_DSN` in the server project and `VITE_SENTRY_DSN` in the client project. `server/vercel.json` schedules the daily photo cleanup. If the server's domain changes, update the rewrite in `client/vercel.json`. 
+
+Use a different database for development than for the live site. Migrations are run by hand: `npm run migrate` for the database in `server/.env`, and `npm run migrate:production` for the live one, whose `DATABASE_URL` goes in `server/.env.production`. Migrate the live database before pushing code that needs it.
 
 ## Licence
 

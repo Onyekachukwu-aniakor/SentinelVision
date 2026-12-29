@@ -16,6 +16,14 @@ export const envSchema = z.object({
   // Resend's shared sender only delivers to the Resend account's own address.
   EMAIL_FROM: z.string().min(1).default("SentinelVision <onboarding@resend.dev>"),
   CRON_SECRET: z.string().min(16),
+  // Where the links in emails point. Never taken from the request, which could be forged.
+  APP_URL: z.url({ protocol: /^https?$/ }).default(
+    process.env.NODE_ENV === "production"
+      ? "https://sentinelvision-client.vercel.app"
+      : "http://localhost:5173",
+  ),
+  // Optional: without it, errors are only logged.
+  SENTRY_DSN: z.url().or(z.literal("")).optional(),
 });
 
 const result = envSchema.safeParse(process.env);
