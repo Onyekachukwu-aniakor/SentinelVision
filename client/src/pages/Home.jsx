@@ -10,7 +10,6 @@ const PORTFOLIO = "https://myportfolio-two-iota-99.vercel.app/";
 
 const SECTIONS = {
   "#how": "How it works",
-  "#results": "Results",
   "#features": "Features",
 };
 const APP_PAGES = { "/monitor": "Monitor", "/incidents": "History", "/analytics": "Analytics" };
@@ -49,15 +48,6 @@ const STEPS = [
   },
 ];
 
-// From the evaluation at 6 frames a second. Keep in step with the README.
-const INCIDENTS = 27;
-const REPORTED = 24;
-const RESULTS = [
-  ["96%", "of alerts were right"],
-  ["1", "false alarm in 35 minutes"],
-  ["0.2 s", "typical delay after a zone's time limit is reached"],
-];
-
 const AFTER_ALERT = [
   ["See when and where it happens", "Charts show alerts by day, by hour and by zone."],
   ["Look back through every alert", "Filter past alerts by date, camera, type and severity."],
@@ -84,7 +74,6 @@ const lead = "mt-4 max-w-2xl text-lg text-content-muted";
 const button = "inline-flex min-h-12 items-center rounded-md border-2 px-5 font-semibold";
 const mainButton = `${button} border-accent bg-accent text-on-accent hover:opacity-90`;
 const otherButton = `${button} border-edge hover:border-content-muted`;
-const linkStyle = "text-accent underline";
 
 function List({ items }) {
   return (
@@ -172,73 +161,10 @@ function HowItWorks() {
   );
 }
 
-function Results() {
-  return (
-    <section id="results" className={`${band} border-y border-edge bg-surface-raised`}>
-      <div className={inner}>
-        <h2 className={title}>Tested on video it had never been tuned for</h2>
-        <p className={lead}>
-          Ten clips, 35 minutes in all, went through the app&apos;s own detection code at 6 frames a
-          second: a shop, a school lobby, a car park, a bus station and more.
-        </p>
-        <div className="mt-10 grid items-end gap-10 lg:grid-cols-[7fr_6fr] lg:gap-20">
-          <div>
-            <p>
-              <span className="heading text-8xl sm:text-9xl">{REPORTED}</span>{" "}
-              <span className="heading text-4xl sm:text-5xl">of {INCIDENTS}</span>
-              <span className="mt-3 block text-lg">real incidents were reported.</span>
-            </p>
-            <div aria-hidden="true" className="mt-6 flex gap-0.5 sm:gap-1.5">
-              {Array.from({ length: INCIDENTS }, (_, i) => (
-                <span
-                  key={i}
-                  className={`h-10 flex-1 rounded-xs sm:h-14 ${i < REPORTED ? "bg-accent" : "border-2 border-content-muted"}`}
-                />
-              ))}
-            </div>
-          </div>
-          <dl>
-            {RESULTS.map(([value, text]) => (
-              <div
-                key={text}
-                className="grid grid-cols-[6rem_1fr] items-baseline gap-4 border-t border-edge py-4 sm:grid-cols-[8rem_1fr]"
-              >
-                <dt className="heading text-3xl">{value}</dt>
-                <dd>{text}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <div className="mt-12 grid gap-8 border-t-2 border-content pt-7 md:grid-cols-2 lg:gap-20">
-          <div>
-            <h3 className="text-lg font-semibold">Where it struggles</h3>
-            <p className="mt-2 text-content-muted">
-              People who look small in the picture, about a tenth of its height, are easily missed.
-              An empty bench was once taken for a person, which also hid the real visitor who came
-              next.
-            </p>
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold">How far to trust this</h3>
-            <p className="mt-2 text-content-muted">
-              27 incidents is a small sample. The expected answers were labelled by an AI assistant
-              and have not been checked by a person.{" "}
-              <a href={`${GITHUB}#how-well-it-works`} className={linkStyle}>
-                Read the full results
-              </a>
-              .
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Features() {
   const picture = "h-auto w-full rounded-lg border border-edge";
   return (
-    <section id="features" className={band}>
+    <section id="features" className={`${band} border-t border-edge`}>
       <div className={inner}>
         <h2 className={title}>Everything after the alert is covered too</h2>
         <div className="mt-10 grid items-center gap-8 lg:grid-cols-[8fr_5fr] lg:gap-14">
@@ -324,7 +250,6 @@ export default function Home() {
         </section>
         <div className="tape h-4.5" />
         <HowItWorks />
-        <Results />
         <Features />
       </main>
       <Footer />
