@@ -9,24 +9,24 @@ const headers = {
   "Cross-Origin-Embedder-Policy": "credentialless",
 };
 
+// Makes errors from the live site readable in Sentry. Uploads source maps only when
+// SENTRY_AUTH_TOKEN is set, and never publishes them. Must stay the last plugin.
+const sentry = () =>
+  sentryVitePlugin({
+    org: "sentinelvision",
+    project: "sentinelvision-client",
+    sourcemaps: { delete: true },
+    telemetry: false,
+    // Would send the commit history, with email addresses.
+    release: { setCommits: false },
+    // A failed upload should not stop a deploy.
+    errorHandler: (error) => console.warn("Could not upload source maps:", error.message),
+  });
+
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-    // Makes errors from the live site readable in Sentry. Uploads source maps only when
-    // SENTRY_AUTH_TOKEN is set, and never publishes them. Must stay last.
-    sentryVitePlugin({
-      org: "sentinelvision",
-      project: "sentinelvision-client",
-      sourcemaps: { delete: true },
-      telemetry: false,
-      // Would send the commit history, with email addresses.
-      release: { setCommits: false },
-      // A failed upload should not stop a deploy.
-      errorHandler: (error) => console.warn("Could not upload source maps:", error.message),
-    }),
-  ],
-  worker: { format: "es" },
+  plugins: [react(), tailwindcss(), sentry()],
+  // The video worker is built separately, with its own plugins.
+  worker: { format: "es", plugins: () => [sentry()] },
   optimizeDeps: {
     include: ["@techstark/opencv-js"],
     // Pre-bundling would break the paths to the runtime's own files.
@@ -37,5 +37,6 @@ export default defineConfig({
     proxy: { "/api": "http://localhost:4000" },
   },
   preview: { headers },
-  test: { environment: "jsdom" },
+  // No address, so errors made by the tests never reach Sentry.
+  test: { environment: "jsdom", env: { VITE_SENTRY_DSN: "" } },
 });

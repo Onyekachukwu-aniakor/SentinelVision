@@ -9,6 +9,7 @@ import ZoneEditor from "../components/ZoneEditor.jsx";
 import ZoneOverlay from "../components/ZoneOverlay.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useMonitorData } from "../hooks/useMonitorData.js";
+import { reportError } from "../utils/reportError.js";
 
 const MODEL = {
   modelUrl: "/yolo11n.onnx",
@@ -111,11 +112,13 @@ export default function Monitor() {
     workerRef.current = worker;
     setModel({ ...IDLE_MODEL, status: "loading" });
 
-    const fail = (stage) => {
+    const report = ({ error, step, debugIds }, level) =>
+      reportError(error, { level, debugIds, tags: { vision: step } });
+    const fail = (step) => {
       worker.terminate();
       workerRef.current = null;
       setStats(null);
-      setModel({ ...IDLE_MODEL, status: "error", error: MODEL_ERRORS[stage] });
+      setModel({ ...IDLE_MODEL, status: "error", error: MODEL_ERRORS[step] });
     };
 
     worker.addEventListener("message", ({ data }) => {
@@ -123,10 +126,20 @@ export default function Monitor() {
       if (data.type === "ready") {
         setModel({ ...IDLE_MODEL, status: "ready", backend: data.backend, worker });
       }
-      if (data.type === "error") fail(data.stage);
+      if (data.type === "warning") report(data, "warning");
+      if (data.type === "error") {
+        report(data);
+        fail(data.step);
+      }
     });
     // Fires when the worker script itself cannot be downloaded or run.
-    worker.addEventListener("error", () => fail("load"));
+    worker.addEventListener("error", (event) => {
+      // With a message, it is an uncaught error, which Sentry picks up by itself.
+      if (!event.message) {
+        report({ error: new Error("The vision worker could not be loaded"), step: "load" });
+      }
+      fail("load");
+    });
     worker.postMessage({ type: "init", ...MODEL });
   }
 

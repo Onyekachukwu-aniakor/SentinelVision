@@ -1,6 +1,6 @@
-import { captureException, flush } from "@sentry/browser";
+import { flush } from "@sentry/browser";
 import { expect, it, vi } from "vitest";
-import { start } from "../src/errorReporting.js";
+import { report, start } from "../src/errorReporting.js";
 
 it("reports an error without the secret in an emailed link", async () => {
   const sent = [];
@@ -11,11 +11,13 @@ it("reports an error without the secret in an emailed link", async () => {
   window.history.replaceState(null, "", "/reset-password#secret-token");
 
   start("https://key@sentry.invalid/1");
-  captureException(new Error("Broken page"));
+  report(new Error("Broken page"), { level: "warning", tags: { vision: "detect" } });
   await flush(2000);
 
-  const report = sent.join("\n");
-  expect(report).toContain("Broken page");
-  expect(report).toContain("/reset-password");
-  expect(report).not.toContain("secret-token");
+  const sentText = sent.join("\n");
+  expect(sentText).toContain("Broken page");
+  expect(sentText).toContain('"level":"warning"');
+  expect(sentText).toContain('"vision":"detect"');
+  expect(sentText).toContain("/reset-password");
+  expect(sentText).not.toContain("secret-token");
 });

@@ -100,7 +100,7 @@ Real Time Computer Vision/
 │   │   │                Incidents.jsx  Analytics.jsx  Assistant.jsx
 │   │   ├── vision/      visionWorker.js  openCv.js  detector.js  byteTrack.js
 │   │   │                incidentRules.js
-│   │   ├── utils/       incidentQueue.js
+│   │   ├── utils/       incidentQueue.js  reportError.js
 │   │   ├── App.jsx  main.jsx  index.css  errorReporting.js
 │   ├── tests/           byteTrack.test.js  incidentRules.test.js  detector.test.js
 │   │                Home.test.jsx  Monitor.test.jsx  account.test.jsx
@@ -198,6 +198,7 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 - **Ownership:** `cameras`, `zones` and `incidents` each have a `userId`. Every model query filters by the logged-in user's ID, and creating a zone or incident checks that its parent belongs to them. Return 404 for another user's record. `ownership.test.js` covers this.
 - **No duplicate incidents:** the browser creates a UUID (`clientId`) for each incident, and the database has a unique constraint on `(userId, clientId)`. `incidentQueue.js` keeps unsent incidents and their photos in IndexedDB and retries with the same ID, and a repeat returns the existing record without a second email.
 - **Sessions:** the cookie's JWT holds the ID of a row in `sessions`. Signing out deletes that row, and a password change or reset deletes the user's other rows, so a copied cookie stops working. Every JWT names its purpose as its audience; never read one without checking it.
+- **Errors the app handles itself** go to Sentry through `reportError`. The vision worker posts its errors to the page with its debug IDs, which Sentry needs to find the source lines.
 - **Emailed links** (confirm email, reset password) are signed tokens tied to the current email or password hash, so a reset link works once. The token goes after the `#`, which keeps it out of server logs and Sentry. The pages act only after a click, because mail scanners open links. No alerts are emailed to an unconfirmed address.
 - **Rate limits** use Upstash Redis because memory is not shared between Vercel Functions. Apply them to login, registration, incident creation, uploads, emails and the assistant. Limits per user run after auth, and limits per IP before it. When Redis is down, requests are let through.
 - **Snapshots** upload from the browser straight to Cloudinary with a signature from `uploadController.js`. The browser sends back Cloudinary's signed answer, and the server checks it and builds the URL itself, so a made-up URL is never stored. Neon stores only the public ID. Photos are Cloudinary `authenticated` images: `GET /api/incidents/:id/photo` checks the owner, then redirects to a link that lasts a minute.

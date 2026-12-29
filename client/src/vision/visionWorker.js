@@ -18,6 +18,16 @@ const tracker = createTracker();
 let canvas = null;
 let context = null;
 
+// The page sends errors to Sentry, because this worker has no connection to it.
+// OpenCV and the runtime can throw plain numbers.
+function describe(error, step) {
+  return {
+    step,
+    error: error instanceof Error ? error : new Error(`${step} failed: ${error}`),
+    debugIds: self._sentryDebugIds,
+  };
+}
+
 // Downloads each file once, so falling back to WASM does not download the model again.
 function createLoader(onBytes) {
   const files = new Map();
@@ -119,6 +129,7 @@ async function init({ modelUrl, labelsUrl, classes, scoreThreshold }) {
   } catch (error) {
     if (backend === "wasm") throw error;
     console.warn("WebGPU failed, using WASM instead:", error);
+    postMessage({ type: "warning", ...describe(error, "webgpu") });
     backend = "wasm";
     detector = await start(backend);
   }
@@ -132,6 +143,7 @@ async function takePhoto() {
     return await canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 });
   } catch (error) {
     console.error("Could not make the photo:", error);
+    postMessage({ type: "warning", ...describe(error, "photo") });
     return null;
   }
 }
@@ -168,6 +180,7 @@ self.onmessage = async ({ data }) => {
     else if (data.type === "frame") await processFrame(data);
   } catch (error) {
     console.error(error);
-    postMessage({ type: "error", stage: data.type === "init" ? "load" : "detect" });
+    const step = data.type === "init" ? "load" : "detect";
+    postMessage({ type: "error", ...describe(error, step) });
   }
 };

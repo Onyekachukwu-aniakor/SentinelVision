@@ -1,4 +1,4 @@
-import { breadcrumbsIntegration, init } from "@sentry/browser";
+import { breadcrumbsIntegration, captureException, init } from "@sentry/browser";
 
 const withoutHash = (url) => url?.split("#")[0];
 
@@ -15,3 +15,9 @@ export const start = (dsn) =>
       return event;
     },
   });
+
+// `debugIds` lets Sentry find the source of errors from a worker, which has its own.
+export function report(error, { level = "error", tags, debugIds } = {}) {
+  if (debugIds) window._sentryDebugIds = { ...debugIds, ...window._sentryDebugIds };
+  captureException(error, { level, tags });
+}

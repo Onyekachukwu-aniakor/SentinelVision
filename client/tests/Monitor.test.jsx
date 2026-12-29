@@ -2,6 +2,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Monitor from "../src/pages/Monitor.jsx";
+import { reportError } from "../src/utils/reportError.js";
+
+vi.mock("../src/utils/reportError.js", () => ({ reportError: vi.fn() }));
 
 let workers;
 
@@ -36,6 +39,7 @@ async function startMonitor(mediaDevices) {
 
 beforeEach(() => {
   workers = [];
+  reportError.mockClear();
   vi.stubGlobal("Worker", FakeWorker);
   vi.stubGlobal("requestAnimationFrame", vi.fn());
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
@@ -79,13 +83,46 @@ describe("Monitor", () => {
   it("starts a new worker when a failed model load is retried", async () => {
     await startMonitor(fakeCamera());
 
-    workers[0].send({ type: "error", stage: "load" });
+    workers[0].send({ type: "error", step: "load" });
     expect(screen.getByText("The detection model could not be loaded")).toBeTruthy();
     expect(workers[0].terminate).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(workers).toHaveLength(2);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("reports a detection error to Sentry", async () => {
+    await startMonitor(fakeCamera());
+    const error = new Error("Out of memory");
+    const debugIds = { stack: "id" };
+
+    workers[0].send({ type: "error", step: "detect", error, debugIds });
+    expect(screen.getByText("Detection stopped working")).toBeTruthy();
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(error, {
+      debugIds,
+      tags: { vision: "detect" },
+    });
+  });
+
+  it("reports a problem that detection survives as a warning, without a message", async () => {
+    await startMonitor(fakeCamera());
+
+    workers[0].send({ type: "warning", step: "webgpu", error: new Error("Device lost") });
+    expect(reportError.mock.lastCall[1]).toMatchObject({ level: "warning" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(workers[0].terminate).not.toHaveBeenCalled();
+  });
+
+  it("reports a worker that could not be downloaded, but not an uncaught error twice", async () => {
+    await startMonitor(fakeCamera());
+    act(() => workers[0].dispatchEvent(new Event("error")));
+    expect(screen.getByText("The detection model could not be loaded")).toBeTruthy();
+    expect(reportError).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    act(() => workers[1].dispatchEvent(new ErrorEvent("error", { message: "Broken" })));
+    expect(reportError).toHaveBeenCalledOnce();
   });
 
   it("asks for weak boxes and counts tracked people", async () => {
