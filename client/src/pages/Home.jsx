@@ -12,7 +12,6 @@ const SECTIONS = {
   "#how": "How it works",
   "#results": "Results",
   "#features": "Features",
-  "#built": "How it's built",
 };
 const APP_PAGES = { "/monitor": "Monitor", "/incidents": "History", "/analytics": "Analytics" };
 
@@ -76,32 +75,6 @@ const SETUP = [
   ],
   ["One account, several cameras", "Each camera has its own zones and its own history."],
   ["Four themes", "Dark, light, sunset and high contrast."],
-];
-
-const ON_DEVICE = [
-  ["OpenCV.js", "prepares each frame"],
-  ["YOLO11n", "finds people, on the graphics card if there is one"],
-  ["ByteTrack", "keeps the same ID on each person"],
-  ["Rules", "time each visit to a zone"],
-];
-const ON_SERVER = [
-  ["Express API", "accounts, checks and rate limits"],
-  ["Neon Postgres", "cameras, zones and alerts"],
-  ["Cloudinary and Resend", "private photos and email"],
-];
-const BUILT = [
-  [
-    "ByteTrack, written from scratch",
-    "The tracker is plain JavaScript, checked against saved results from the Python version.",
-  ],
-  [
-    "More than 170 automated tests",
-    "They run on every push. If a client or server test fails, the last good version stays live.",
-  ],
-  [
-    "Works without a graphics card",
-    "If WebGPU isn't available, detection moves to the processor by itself. In one check, a frame took about 0.1 s with it and 0.2 s without.",
-  ],
 ];
 
 const band = "scroll-mt-16 px-5 py-16 sm:px-8 lg:py-24";
@@ -299,62 +272,9 @@ function Features() {
   );
 }
 
-function HowItIsBuilt() {
-  return (
-    <section id="built" className={`${band} border-t border-edge bg-surface-raised`}>
-      <div className={inner}>
-        <h2 className={title}>The video never crosses this line</h2>
-        <p className={lead}>
-          Detection happens on the visitor&apos;s device. Only alert details and photos go to the
-          server, and only for people who sign in.
-        </p>
-        <div className="mt-10 grid overflow-hidden rounded-lg border border-edge bg-surface lg:grid-cols-[8fr_1.125rem_5fr]">
-          <div className="p-5 sm:p-8">
-            <h3 className="text-lg font-semibold">On your device</h3>
-            <p className="mt-1 text-content-muted">
-              A Web Worker does the heavy work, so the page stays responsive.
-            </p>
-            <ol className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {ON_DEVICE.map(([name, text], i) => (
-                <li key={name} className="rounded-md border border-edge bg-surface-raised p-4">
-                  <strong className="font-semibold">
-                    {i + 1}. {name}
-                  </strong>
-                  <span className="mt-1 block text-content-muted">{text}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="tape h-4.5 lg:h-auto" />
-          <div className="p-5 sm:p-8">
-            <h3 className="text-lg font-semibold">On the server</h3>
-            <p className="mt-1 text-content-muted">Only when you&apos;re signed in.</p>
-            <ul className="mt-5">
-              {ON_SERVER.map(([name, text]) => (
-                <li key={name} className="border-t border-edge py-3">
-                  <strong className="font-semibold">{name}</strong>
-                  <span className="block text-content-muted">{text}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="mt-12 grid gap-8 md:grid-cols-3 lg:gap-14">
-          {BUILT.map(([name, text]) => (
-            <div key={name}>
-              <h3 className="text-lg font-semibold">{name}</h3>
-              <p className="mt-2 text-content-muted">{text}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Footer() {
   return (
-    <footer className="px-5 py-10 sm:px-8">
+    <footer className="border-t border-edge px-5 py-10 sm:px-8">
       <div className={`${inner} flex flex-wrap items-center justify-between gap-x-6 gap-y-4`}>
         <p>© 2026 Aniakor Onyekachukwu. All rights reserved.</p>
         <a href={PORTFOLIO} className={mainButton}>
@@ -406,28 +326,6 @@ export default function Home() {
         <HowItWorks />
         <Results />
         <Features />
-        <HowItIsBuilt />
-        <section className="bg-accent px-5 py-16 text-on-accent sm:px-8 lg:py-24">
-          <div className={`${inner} grid items-end gap-8 lg:grid-cols-[8fr_5fr]`}>
-            <h2 className="heading text-4xl sm:text-6xl lg:text-7xl">Watch it catch someone</h2>
-            <div>
-              <p className="text-lg">
-                The demo plays a 76-second warehouse video. Move the zones and see what changes.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  to="/demo"
-                  className={`${button} border-on-accent bg-on-accent text-accent hover:opacity-90`}
-                >
-                  Try the live demo
-                </Link>
-                <Link to="/monitor" className={`${button} border-on-accent hover:underline`}>
-                  Use your camera
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
       <Footer />
     </>

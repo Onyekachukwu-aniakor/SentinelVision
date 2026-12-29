@@ -39,8 +39,8 @@ afterEach(() => {
 
 it("leads to the demo and the code", () => {
   open();
-  const demos = screen.getAllByRole("link", { name: "Try the live demo" });
-  expect(demos.map((link) => link.getAttribute("href"))).toEqual(["/demo", "/demo"]);
+  const demo = screen.getByRole("link", { name: "Try the live demo" });
+  expect(demo.getAttribute("href")).toBe("/demo");
   expect(screen.getByRole("link", { name: "View the code" }).href).toContain("github.com");
 });
 
