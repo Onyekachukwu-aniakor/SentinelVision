@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import AccountMenu from "../components/AccountMenu.jsx";
 import ErrorState from "../components/ErrorState.jsx";
 import IncidentCard from "../components/IncidentCard.jsx";
 import VideoCanvas from "../components/VideoCanvas.jsx";
 import ZoneEditor from "../components/ZoneEditor.jsx";
 import ZoneOverlay from "../components/ZoneOverlay.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
+import { useMonitorData } from "../hooks/useMonitorData.js";
 
 const MODEL = {
   modelUrl: "/yolo11n.onnx",
@@ -53,21 +56,30 @@ const MODEL_ERRORS = {
   },
 };
 
-const MAX_INCIDENTS = 50;
+const QUEUE_PROBLEMS = {
+  offline:
+    "Some alerts could not be sent yet. They are kept on this device and are sent automatically when the connection works again.",
+  signedOut:
+    "You are signed out, so new alerts are kept on this device. Sign in again with the same account to save them.",
+};
 
 const IDLE_MODEL = { status: "idle", percent: 0, backend: null, error: null, worker: null };
 
 const stopStream = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
 export default function Monitor() {
+  const { user, status: authStatus, reload: reloadUser } = useAuth();
+  const data = useMonitorData(user);
+  const { zones, incidents, addIncidents } = data;
   const [stream, setStream] = useState(null);
   const [opening, setOpening] = useState(false);
   const [cameraError, setCameraError] = useState(null);
   const [model, setModel] = useState(IDLE_MODEL);
   const [stats, setStats] = useState(null);
-  const [zones, setZones] = useState([]);
   const [draft, setDraft] = useState(null);
-  const [incidents, setIncidents] = useState([]);
+  const [savingZone, setSavingZone] = useState(false);
+  const [zoneError, setZoneError] = useState(null);
+  const [incidentError, setIncidentError] = useState(null);
 
   const mounted = useRef(false);
   const streamRef = useRef(null);
@@ -158,32 +170,58 @@ export default function Monitor() {
     openCamera();
   }
 
-  const onResult = useCallback(({ tracks, incidents: started, durationMs }) => {
-    setStats({ people: tracks.length, durationMs: Math.round(durationMs) });
-    if (!started.length) return;
-    const added = started.map(({ timestamp, ...incident }) => ({
-      ...incident,
-      clientId: crypto.randomUUID(),
-      occurredAt: new Date(Date.now() - (performance.now() - timestamp)).toISOString(),
-    }));
-    setIncidents((current) => [...added, ...current].slice(0, MAX_INCIDENTS));
-  }, []);
+  const onResult = useCallback(
+    ({ tracks, incidents: started, photo, durationMs }) => {
+      setStats({ people: tracks.length, durationMs: Math.round(durationMs) });
+      if (!started.length) return;
+      const added = started.map(({ timestamp, ...incident }) => ({
+        ...incident,
+        clientId: crypto.randomUUID(),
+        occurredAt: new Date(Date.now() - (performance.now() - timestamp)).toISOString(),
+      }));
+      addIncidents(added, photo);
+    },
+    [addIncidents],
+  );
 
   const addPoint = (point) =>
     setDraft((current) => ({ ...current, points: [...current.points, point] }));
 
-  function saveZone(zone) {
-    setZones((current) =>
-      current.some(({ id }) => id === zone.id)
-        ? current.map((other) => (other.id === zone.id ? zone : other))
-        : [...current, zone],
-    );
-    setDraft(null);
+  function changeDraft(next) {
+    setZoneError(null);
+    setDraft(next);
   }
 
-  const deleteZone = (id) => setZones((current) => current.filter((zone) => zone.id !== id));
-  const dismiss = (clientId) =>
-    setIncidents((current) => current.filter((incident) => incident.clientId !== clientId));
+  async function saveZone(zone) {
+    setZoneError(null);
+    setSavingZone(true);
+    try {
+      await data.saveZone(zone);
+      setDraft(null);
+    } catch {
+      setZoneError("The zone could not be saved. Check your connection and try again.");
+    } finally {
+      setSavingZone(false);
+    }
+  }
+
+  async function deleteZone(id) {
+    setZoneError(null);
+    try {
+      await data.deleteZone(id);
+    } catch {
+      setZoneError("The zone could not be deleted. Check your connection and try again.");
+    }
+  }
+
+  async function changeIncident(change) {
+    setIncidentError(null);
+    try {
+      await change();
+    } catch {
+      setIncidentError("That could not be deleted. Check your connection and try again.");
+    }
+  }
 
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-8">
@@ -193,6 +231,7 @@ export default function Monitor() {
             SentinelVision
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight">Monitor</h1>
+          <AccountMenu />
         </div>
         <button
           type="button"
@@ -204,6 +243,31 @@ export default function Monitor() {
         </button>
       </header>
 
+      {authStatus === "error" && (
+        <ErrorState
+          title="Your account could not be loaded"
+          message="You can still use the monitor, but zones and alerts will not be saved."
+          onRetry={reloadUser}
+        />
+      )}
+      {data.status === "error" && (
+        <ErrorState
+          title="Your zones and alerts could not be loaded"
+          message="Check your internet connection, then try again."
+          onRetry={data.reload}
+        />
+      )}
+      {data.problem && (
+        <p role="status" className="rounded-lg border border-edge bg-surface-raised px-4 py-3">
+          {QUEUE_PROBLEMS[data.problem]}{" "}
+          {data.problem === "signedOut" && (
+            // In a new tab, so monitoring carries on here.
+            <Link to="/login" target="_blank" className="text-accent underline">
+              Sign in
+            </Link>
+          )}
+        </p>
+      )}
       {cameraError && <ErrorState {...cameraError} onRetry={start} />}
       {model.error && <ErrorState {...model.error} onRetry={loadModel} />}
 
@@ -236,7 +300,10 @@ export default function Monitor() {
             </VideoCanvas>
           ) : (
             <p className="grid aspect-video place-items-center rounded-lg border border-dashed border-edge px-6 text-center text-content-muted">
-              Start the camera to detect and track people. The video stays on this device.
+              Start the camera to detect and track people. The video stays on this device.{" "}
+              {user
+                ? "A photo of each alert is saved to your account for 30 days, unless you delete it."
+                : "Sign in to save your zones and alerts."}
             </p>
           )}
 
@@ -257,14 +324,23 @@ export default function Monitor() {
               Alerts
             </h2>
             <div className="mt-3 flex max-h-96 flex-col gap-3 overflow-y-auto">
+              {incidentError && (
+                <p role="alert" className="text-sm text-danger">
+                  {incidentError}
+                </p>
+              )}
               {incidents.length === 0 && (
-                <p className="text-sm text-content-muted">No alerts yet.</p>
+                <p className="text-sm text-content-muted">
+                  {data.status === "loading" ? "Loading…" : "No alerts yet."}
+                </p>
               )}
               {incidents.map((incident) => (
                 <IncidentCard
                   key={incident.clientId}
                   incident={incident}
-                  onDismiss={() => dismiss(incident.clientId)}
+                  onDismiss={() => data.hideIncident(incident.clientId)}
+                  onDelete={() => changeIncident(() => data.deleteIncident(incident))}
+                  onDeletePhoto={() => changeIncident(() => data.deletePhoto(incident))}
                 />
               ))}
             </div>
@@ -272,8 +348,10 @@ export default function Monitor() {
           <ZoneEditor
             zones={zones}
             draft={draft}
-            canDraw={Boolean(stream)}
-            onDraftChange={setDraft}
+            canDraw={Boolean(stream) && data.status === "ready"}
+            saving={savingZone}
+            error={zoneError}
+            onDraftChange={changeDraft}
             onSave={saveZone}
             onDelete={deleteZone}
           />

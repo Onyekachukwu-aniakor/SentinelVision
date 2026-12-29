@@ -13,7 +13,7 @@ const fieldStyle = "mt-1 block w-full rounded-md border border-edge bg-surface p
 const buttonStyle =
   "cursor-pointer rounded-md border border-edge px-3 py-1.5 text-sm font-medium hover:border-content-muted disabled:cursor-default disabled:opacity-50";
 
-function ZoneForm({ draft, onChange, onSave, onCancel }) {
+function ZoneForm({ draft, saving, onChange, onSave, onCancel }) {
   const change = (values) => onChange({ ...draft, ...values });
 
   function submit(event) {
@@ -105,12 +105,12 @@ function ZoneForm({ draft, onChange, onSave, onCancel }) {
       <div className="flex gap-2">
         <button
           type="submit"
-          disabled={draft.points.length < 3}
+          disabled={saving || draft.points.length < 3}
           className="cursor-pointer rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-on-accent disabled:cursor-default disabled:opacity-50"
         >
-          Save zone
+          {saving ? "Saving…" : "Save zone"}
         </button>
-        <button type="button" className={buttonStyle} onClick={onCancel}>
+        <button type="button" className={buttonStyle} disabled={saving} onClick={onCancel}>
           Cancel
         </button>
       </div>
@@ -119,7 +119,16 @@ function ZoneForm({ draft, onChange, onSave, onCancel }) {
 }
 
 // The list of zones and the form for one zone. `draft` is the zone being drawn, or null.
-export default function ZoneEditor({ zones, draft, canDraw, onDraftChange, onSave, onDelete }) {
+export default function ZoneEditor({
+  zones,
+  draft,
+  canDraw,
+  saving,
+  error,
+  onDraftChange,
+  onSave,
+  onDelete,
+}) {
   const addZone = () =>
     onDraftChange({
       id: crypto.randomUUID(),
@@ -143,9 +152,15 @@ export default function ZoneEditor({ zones, draft, canDraw, onDraftChange, onSav
         )}
       </div>
 
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
       {draft ? (
         <ZoneForm
           draft={draft}
+          saving={saving}
           onChange={onDraftChange}
           onSave={onSave}
           onCancel={() => onDraftChange(null)}

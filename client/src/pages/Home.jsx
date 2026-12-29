@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import api from "../api/axios.js";
+import AccountMenu from "../components/AccountMenu.jsx";
 
 const STATUS = {
   checking: { text: "Checking the API…", dot: "bg-content-muted" },
@@ -41,6 +42,7 @@ export default function Home() {
       >
         Open the monitor
       </Link>
+      <AccountMenu />
       <p
         role="status"
         className="flex w-fit items-center gap-3 rounded-lg border border-edge bg-surface-raised px-4 py-3"

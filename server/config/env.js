@@ -6,6 +6,16 @@ export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  JWT_SECRET: z.string().min(32),
+  CLOUDINARY_CLOUD_NAME: z.string().min(1),
+  CLOUDINARY_API_KEY: z.string().min(1),
+  CLOUDINARY_API_SECRET: z.string().min(1),
+  UPSTASH_REDIS_REST_URL: z.url({ protocol: /^https$/ }),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
+  RESEND_API_KEY: z.string().min(1),
+  // Resend's shared sender only delivers to the Resend account's own address.
+  EMAIL_FROM: z.string().min(1).default("SentinelVision <onboarding@resend.dev>"),
+  CRON_SECRET: z.string().min(16),
 });
 
 const result = envSchema.safeParse(process.env);

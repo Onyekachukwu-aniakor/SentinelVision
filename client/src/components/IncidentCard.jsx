@@ -1,25 +1,49 @@
-const TITLES = { intrusion: "Intrusion", loitering: "Loitering" };
+const TITLES = { intrusion: "Intrusion", loitering: "Loitering", no_helmet: "No helmet" };
+const STATES = { waiting: "Waiting to be saved", refused: "Could not be saved" };
 
-export default function IncidentCard({ incident, onDismiss }) {
-  const { type, zoneName, severity, trackId, occurredAt } = incident;
+const buttonStyle = "cursor-pointer text-sm text-content-muted underline hover:text-content";
+
+// `onDismiss` only hides an alert that is not saved. Saved ones are deleted from the account.
+export default function IncidentCard({ incident, onDismiss, onDelete, onDeletePhoto }) {
+  const { type, zoneName, severity, trackId, occurredAt, snapshotUrl, state, id, live } = incident;
   return (
-    <div role="alert" className="rounded-lg border border-danger bg-surface-raised p-3">
-      <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 font-semibold wrap-break-word">
-          {TITLES[type]} in {zoneName}
-        </p>
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="cursor-pointer text-sm text-content-muted hover:text-content"
-        >
-          Dismiss
-        </button>
-      </div>
+    // Only new alerts are announced to screen readers, not the ones loaded from the account.
+    <div
+      role={live ? "alert" : undefined}
+      className={`rounded-lg border bg-surface-raised p-3 ${live ? "border-danger" : "border-edge"}`}
+    >
+      <p className="font-semibold wrap-break-word">
+        {TITLES[type]}
+        {zoneName ? ` in ${zoneName}` : ""}
+      </p>
       <p className="text-sm text-content-muted">
         Person #{trackId}, {severity} severity,{" "}
-        <time dateTime={occurredAt}>{new Date(occurredAt).toLocaleTimeString()}</time>
+        <time dateTime={occurredAt}>{new Date(occurredAt).toLocaleString()}</time>
       </p>
+      {snapshotUrl && (
+        <a href={snapshotUrl} target="_blank" rel="noreferrer">
+          <img src={snapshotUrl} alt="The moment of the alert" className="mt-2 w-full rounded" />
+        </a>
+      )}
+      <div className="mt-2 flex gap-4">
+        {STATES[state] && <span className="text-sm text-content-muted">{STATES[state]}</span>}
+        {snapshotUrl && (
+          <button type="button" className={buttonStyle} onClick={onDeletePhoto}>
+            Delete photo
+          </button>
+        )}
+        {id ? (
+          <button type="button" className={buttonStyle} onClick={onDelete}>
+            Delete
+          </button>
+        ) : (
+          state !== "waiting" && (
+            <button type="button" className={buttonStyle} onClick={onDismiss}>
+              Dismiss
+            </button>
+          )
+        )}
+      </div>
     </div>
   );
 }

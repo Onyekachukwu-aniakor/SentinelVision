@@ -126,6 +126,16 @@ async function init({ modelUrl, labelsUrl, classes, scoreThreshold }) {
   postMessage({ type: "ready", backend });
 }
 
+// A photo of the frame that raised an incident. The incident matters more, so this never throws.
+async function takePhoto() {
+  try {
+    return await canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 });
+  } catch (error) {
+    console.error("Could not make the photo:", error);
+    return null;
+  }
+}
+
 async function processFrame({ bitmap, timestamp }) {
   const started = performance.now();
   const { width, height } = bitmap;
@@ -143,6 +153,7 @@ async function processFrame({ bitmap, timestamp }) {
     type: "result",
     tracks,
     incidents,
+    photo: incidents.length ? await takePhoto() : null,
     width,
     height,
     timestamp,

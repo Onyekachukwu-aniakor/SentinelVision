@@ -1,0 +1,128 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "../src/App.jsx";
+import api from "../src/api/axios.js";
+import { AuthProvider } from "../src/context/AuthContext.jsx";
+
+const user = { id: "u1", name: "Ada", email: "ada@example.com" };
+const zone = {
+  id: "z1",
+  cameraId: "c1",
+  name: "Gate",
+  type: "restricted",
+  points: [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 1, y: 1 },
+  ],
+  thresholdSeconds: 3,
+  severity: "high",
+};
+const incident = {
+  id: "i1",
+  clientId: "k1",
+  type: "intrusion",
+  zoneName: "Gate",
+  severity: "high",
+  trackId: 4,
+  snapshotUrl: "https://images.example/1.jpg",
+  occurredAt: "2026-12-01T10:00:00.000Z",
+};
+
+let answers;
+const status = (code, message) => {
+  throw Object.assign(new Error(), { response: { status: code, data: { message } } });
+};
+
+function open(path) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  answers = {
+    "/auth/me": () => ({ user }),
+    "/cameras": () => ({ cameras: [{ id: "c1" }] }),
+    "/zones": () => ({ zones: [zone] }),
+    "/incidents": () => ({ incidents: [incident] }),
+  };
+  vi.spyOn(api, "get").mockImplementation(async (url) => ({ data: answers[url]() }));
+  vi.spyOn(api, "delete").mockResolvedValue({});
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("signing in", () => {
+  it("explains a wrong password, then opens the monitor", async () => {
+    answers["/auth/me"] = () => status(401);
+    vi.spyOn(api, "post").mockImplementationOnce(async () => status(401, "Wrong email or password"));
+    open("/login");
+    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: user.email } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Wrong email or password");
+
+    api.post.mockResolvedValueOnce({ data: { user } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText(/Signed in as Ada/)).toBeTruthy();
+    expect(api.post).toHaveBeenLastCalledWith("/auth/login", {
+      email: user.email,
+      password: "secret",
+    });
+  });
+
+  it("says that nothing is saved when the server cannot be reached", async () => {
+    answers["/auth/me"] = () => {
+      throw new Error("Network Error");
+    };
+    open("/monitor");
+    expect(await screen.findByText(/zones and alerts will not be saved/)).toBeTruthy();
+  });
+});
+
+describe("saved data on the monitor", () => {
+  it("shows saved zones and incidents, without announcing them as new alerts", async () => {
+    open("/monitor");
+    expect(await screen.findByText("Intrusion in Gate")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete Gate" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("deletes a photo, then the incident", async () => {
+    open("/monitor");
+    fireEvent.click(await screen.findByRole("button", { name: "Delete photo" }));
+    await waitFor(() => expect(screen.queryByRole("img")).toBeNull());
+    expect(api.delete).toHaveBeenLastCalledWith("/incidents/i1/snapshot");
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.queryByText("Intrusion in Gate")).toBeNull());
+    expect(api.delete).toHaveBeenLastCalledWith("/incidents/i1");
+  });
+
+  it("keeps a zone on screen when deleting it fails", async () => {
+    api.delete.mockRejectedValue(new Error("Network Error"));
+    open("/monitor");
+    fireEvent.click(await screen.findByRole("button", { name: "Delete Gate" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not be deleted/);
+    expect(screen.getByRole("button", { name: "Delete Gate" })).toBeTruthy();
+  });
+
+  it("offers to load again after a failure", async () => {
+    answers["/zones"] = () => status(500);
+    open("/monitor");
+    await screen.findByText("Your zones and alerts could not be loaded");
+    answers["/zones"] = () => ({ zones: [zone] });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Delete Gate" })).toBeTruthy();
+  });
+});

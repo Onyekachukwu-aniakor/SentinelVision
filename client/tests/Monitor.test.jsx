@@ -132,7 +132,7 @@ describe("Monitor", () => {
     expect(save.disabled).toBe(true);
     fireEvent.click(overlay, { clientX: 200, clientY: 149 });
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Door " } });
-    fireEvent.click(save);
+    await act(async () => fireEvent.click(save));
 
     const { type, zones } = workers[0].postMessage.mock.lastCall[0];
     expect(type).toBe("zones");
@@ -169,7 +169,7 @@ describe("Monitor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByRole("alert")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete Door" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete Door" })));
     expect(workers[0].postMessage.mock.lastCall[0]).toEqual({ type: "zones", zones: [] });
   });
 
