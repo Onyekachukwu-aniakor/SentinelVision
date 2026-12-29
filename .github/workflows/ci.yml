@@ -19,13 +19,16 @@ jobs:
       run:
         working-directory: ${{ matrix.folder }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: ${{ matrix.folder }}/package-lock.json
       - run: npm ci
+        env:
+          # Extra files for graphics cards, which the tests do not need. The download can fail.
+          ONNXRUNTIME_NODE_INSTALL: skip
       - run: npm run lint
       - run: npm test
       - run: npm run build --if-present
