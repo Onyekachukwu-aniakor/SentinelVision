@@ -47,7 +47,9 @@ it("leads to the demo and the code", () => {
 it("shows only the author and the portfolio in the footer", () => {
   open();
   const footer = screen.getByRole("contentinfo");
-  expect(footer.textContent).toBe("Aniakor OnyekachukwuMy Portfolio");
+  expect(footer.textContent).toBe(
+    "© 2026 Aniakor Onyekachukwu. All rights reserved.My Portfolio",
+  );
   expect(within(footer).getByRole("link", { name: "My Portfolio" }).href).toBe(
     "https://myportfolio-two-iota-99.vercel.app/",
   );

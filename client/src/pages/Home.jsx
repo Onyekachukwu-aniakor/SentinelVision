@@ -356,7 +356,7 @@ function Footer() {
   return (
     <footer className="px-5 py-10 sm:px-8">
       <div className={`${inner} flex flex-wrap items-center justify-between gap-x-6 gap-y-4`}>
-        <p className="font-semibold">Aniakor Onyekachukwu</p>
+        <p>© 2026 Aniakor Onyekachukwu. All rights reserved.</p>
         <a href={PORTFOLIO} className={mainButton}>
           My Portfolio
         </a>
