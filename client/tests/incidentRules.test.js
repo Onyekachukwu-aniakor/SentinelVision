@@ -190,6 +190,111 @@ describe("setZones", () => {
   });
 });
 
+describe("no helmet", () => {
+  // A head at the top of the person standing at x.
+  const head = (className, x, score = 0.8, y = 200) => ({
+    className,
+    score,
+    x1: x - 15,
+    y1: y,
+    x2: x + 15,
+    y2: y + 35,
+  });
+  const bare = (x, score) => head("no_helmet", x, score);
+  const helmet = (x, score) => head("helmet", x, score);
+
+  // scene(seconds) returns [tracks, heads]. Returns [seconds, trackId] per incident.
+  function watch(scene, seconds, on = true) {
+    const rules = createIncidentRules({ cv });
+    rules.setHelmetRule(on);
+    const found = [];
+    for (let i = 0; i <= seconds * FPS; i++) {
+      const [tracks, heads] = scene(i / FPS);
+      for (const { trackId } of rules.update(tracks, frame, (i * 1000) / FPS, heads)) {
+        found.push([i / FPS, trackId]);
+      }
+    }
+    return found;
+  }
+
+  it("fires once after 3 seconds, anywhere in the frame, with no zone", () => {
+    expect(watch(() => [[person(1, OUT)], [bare(OUT)]], 60)).toEqual([[3, 1]]);
+
+    const rules = createIncidentRules({ cv });
+    rules.setHelmetRule(true);
+    rules.update([person(4, IN)], frame, 0, [bare(IN)]);
+    expect(rules.update([person(4, IN)], frame, 3000, [bare(IN)])).toEqual([
+      {
+        type: "no_helmet",
+        zoneId: null,
+        zoneName: null,
+        severity: "high",
+        trackId: 4,
+        timestamp: 3000,
+      },
+    ]);
+  });
+
+  it("is off until it is turned on, and starts again when turned back on", () => {
+    expect(watch(() => [[person(1, IN)], [bare(IN)]], 10, false)).toEqual([]);
+
+    const rules = createIncidentRules({ cv });
+    const stand = (ms) => rules.update([person(1, IN)], frame, ms, [bare(IN)]);
+    rules.setHelmetRule(true);
+    stand(0);
+    stand(2000);
+    rules.setHelmetRule(true);
+    rules.setHelmetRule(false);
+    rules.setHelmetRule(true);
+    expect(stand(3000)).toEqual([]);
+    expect(stand(6000)).toHaveLength(1);
+  });
+
+  it("ignores helmets, hidden heads, weak boxes and heads that belong to nobody", () => {
+    const heads = [[helmet(IN)], [], [bare(IN, 0.3)], [bare(OUT)], [head("no_helmet", IN, 0.8, 350)]];
+    for (const seen of heads) expect(watch(() => [[person(1, IN)], seen], 10)).toEqual([]);
+  });
+
+  it("does not count time with a helmet on", () => {
+    const scene = (s) => [[person(1, IN)], [s > 1 && s < 3 ? helmet(IN) : bare(IN)]];
+    const [[seconds]] = watch(scene, 10);
+    expect(seconds).toBeGreaterThanOrEqual(5);
+    expect(watch((s) => [[person(1, IN)], [s < 2.5 ? bare(IN) : helmet(IN)]], 20)).toEqual([]);
+  });
+
+  it("believes the surer box when a head has both", () => {
+    expect(watch(() => [[person(1, IN)], [bare(IN, 0.5), helmet(IN, 0.9)]], 10)).toEqual([]);
+    expect(watch(() => [[person(1, IN)], [bare(IN, 0.9), helmet(IN, 0.5)]], 10)).toHaveLength(1);
+  });
+
+  it("picks the right person when two overlap", () => {
+    const people = [person(1, IN), person(2, IN + 30)];
+    expect(watch(() => [people, [helmet(IN), bare(IN + 30)]], 10)).toEqual([[3, 2]]);
+    expect(watch(() => [people, [bare(IN), helmet(IN + 30)]], 10)).toEqual([[3, 1]]);
+  });
+
+  it("survives a head that is missed now and then, but not one that stays hidden", () => {
+    const flicker = (s) => [[person(1, IN)], (s * FPS) % 3 ? [] : [bare(IN)]];
+    expect(watch(flicker, 60)).toEqual([[3, 1]]);
+    const away = (s) => [[person(1, IN)], s > 2 && s < 6 ? [] : [bare(IN)]];
+    expect(watch(away, 12)).toEqual([[9, 1]]);
+  });
+
+  it("carries the timer over to a new ID, even if its head is hidden at first", () => {
+    const scene = (s) => [[person(s < 2 ? 1 : 2, IN)], s >= 2 && s < 2.5 ? [] : [bare(IN)]];
+    expect(watch(scene, 60)).toEqual([[3, 2]]);
+  });
+
+  it("works beside zones without changing them", () => {
+    const rules = createIncidentRules({ cv });
+    rules.setZones([zone()]);
+    rules.setHelmetRule(true);
+    rules.update([person(1, IN)], frame, 0, [bare(IN)]);
+    const types = rules.update([person(1, IN)], frame, 3000, [bare(IN)]).map(({ type }) => type);
+    expect(types).toEqual(["intrusion", "no_helmet"]);
+  });
+});
+
 describe("with ByteTrack", () => {
   it("creates one alert for one intrusion with flickering detections", () => {
     const tracker = createTracker();

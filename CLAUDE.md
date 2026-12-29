@@ -205,11 +205,11 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 - Zones use the field names in `schema.js`. `restricted` zones raise intrusions and `monitored` zones raise loitering. `useVisionWorker.js` sends them to the worker in a `zones` message, and `useMonitorData.js` adds `clientId` and `occurredAt` to each incident.
 - Zone corners drawn within 3% of the frame's edge snap to it, because someone close to the camera has a box that ends at the bottom of the frame.
 - When incidents fire, the worker adds a JPEG `photo` of that same frame to the result.
-- Helmet rule (phase 8): track `person` boxes, match each `no_helmet` box to the person it overlaps, and fire after 3 seconds.
+- Helmet rule (phase 8): `setHelmetRule(true)` in `incidentRules.js`, off by default, with no zone. Track `person` boxes only, and pass the frame's detections to `update()` as well. Each `helmet` or `no_helmet` box scoring 0.4 or more goes to the person whose head it fits, and the rule fires after 3 seconds bareheaded. Time with a helmet on does not count, and a head that cannot be seen is treated like an undetected person.
 
 ## Helmet model (phase 8)
 
-- **Status:** the training code is tested on a small sample. The full training, the helmet rule and the app changes are not done.
+- **Status:** the training code is tested on a small sample. The helmet rule is written and tested with made-up boxes, but nothing in the app turns it on yet. The full training and the app changes are not done.
 - **Images:** SHEL5K (5,000) and Ultralytics Construction-PPE (1,000), both CC BY 4.0, so credit them in the README when the model is published. `helmet` is the helmet alone, and `no_helmet` is a bare head.
 - **Test parts:** `test` is a tenth of SHEL5K, and `test_ppe` is Construction-PPE's own validation part. Never train on them. Near-copies are kept in the same part. Construction-PPE includes generated pictures, so say so wherever its scores appear.
 - SHEL5K pads its pictures with mirrored edges, which `prepare.py` cuts off, because the people in them have no labels.
