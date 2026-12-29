@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 import cv2
 import numpy as np
+import onnx
 from ultralytics import YOLO
 from ultralytics.engine.results import Boxes
 from ultralytics.trackers.byte_tracker import BYTETracker
@@ -33,12 +34,36 @@ def save_images():
     cv2.imwrite(str(FIXTURES / "wide.png"), wide)
 
 
+def halve_weights(path):
+    """Stores the weights as 16-bit numbers, which halves the download.
+
+    A Cast after each one turns it back into 32 bits when the model loads, so it runs at the same
+    speed on every backend. The boxes barely change: detector.test.js still matches Python.
+    """
+    model = onnx.load(str(path))
+    graph = model.graph
+    casts = []
+    for tensor in graph.initializer:
+        values = onnx.numpy_helper.to_array(tensor)
+        if values.dtype != np.float32 or values.size < 1000 or np.abs(values).max() > 65000:
+            continue
+        name = tensor.name
+        tensor.CopyFrom(onnx.numpy_helper.from_array(values.astype(np.float16), f"{name}_half"))
+        casts.append(onnx.helper.make_node("Cast", [tensor.name], [name], to=onnx.TensorProto.FLOAT))
+    nodes = [*casts, *graph.node]
+    del graph.node[:]
+    graph.node.extend(nodes)
+    onnx.checker.check_model(model)
+    onnx.save(model, str(path))
+
+
 def export_model():
     # Work in a temporary folder so the .pt weights are not left in the repository.
     os.chdir(tempfile.mkdtemp())
     model = YOLO("yolo11n.pt")
     exported = model.export(format="onnx", imgsz=640, opset=17, simplify=True, dynamic=False)
     shutil.copy(exported, PUBLIC / "yolo11n.onnx")
+    halve_weights(PUBLIC / "yolo11n.onnx")
     names = [model.names[i] for i in range(len(model.names))]
     (PUBLIC / "yolo11n.labels.json").write_text(json.dumps(names) + "\n", encoding="utf-8")
 

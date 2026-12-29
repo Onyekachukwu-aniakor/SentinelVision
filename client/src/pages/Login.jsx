@@ -1,11 +1,13 @@
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import AccountForm from "../components/AccountForm.jsx";
 import AccountPage from "../components/AccountPage.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Login() {
   const { user, signIn } = useAuth();
-  if (user) return <Navigate to="/monitor" replace />;
+  const { state } = useLocation();
+  // Back to the page that asked for an account.
+  if (user) return <Navigate to={state?.from ?? "/monitor"} replace />;
   return (
     <AccountPage title="Sign in">
       <AccountForm
@@ -20,7 +22,7 @@ export default function Login() {
       </p>
       <p className="text-content-muted">
         New here?{" "}
-        <Link to="/register" className="text-accent underline">
+        <Link to="/register" state={state} className="text-accent underline">
           Create an account
         </Link>
       </p>

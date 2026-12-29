@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import api from "../api/axios.js";
 import AccountMenu from "../components/AccountMenu.jsx";
+import ThemeSwitcher from "../components/ThemeSwitcher.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 
 const STATUS = {
   checking: { text: "Checking the API…", dot: "bg-content-muted" },
@@ -11,6 +13,7 @@ const STATUS = {
 };
 
 export default function Home() {
+  const { user } = useAuth();
   const [status, setStatus] = useState("checking");
 
   useEffect(() => {
@@ -32,16 +35,29 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-6 px-6 py-12">
+      <title>SentinelVision</title>
       <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">SentinelVision</h1>
       <p className="text-lg text-content-muted">
         Real-time incident detection and monitoring that runs in your browser.
       </p>
-      <Link
-        to="/monitor"
-        className="w-fit rounded-md bg-accent px-5 py-2.5 font-medium text-on-accent hover:opacity-90"
-      >
-        Open the monitor
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Link
+          to="/monitor"
+          className="rounded-md bg-accent px-5 py-2.5 font-medium text-on-accent hover:opacity-90"
+        >
+          Open the monitor
+        </Link>
+        {user && (
+          <>
+            <Link to="/incidents" className="text-accent underline">
+              History
+            </Link>
+            <Link to="/analytics" className="text-accent underline">
+              Analytics
+            </Link>
+          </>
+        )}
+      </div>
       <AccountMenu />
       <p
         role="status"
@@ -50,6 +66,7 @@ export default function Home() {
         <span aria-hidden="true" className={`size-2.5 rounded-full ${dot}`} />
         {text}
       </p>
+      <ThemeSwitcher />
     </main>
   );
 }

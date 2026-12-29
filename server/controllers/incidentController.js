@@ -33,7 +33,7 @@ async function emailAlert(user, camera, incident) {
         `${title}, camera ${camera.name}`,
         `Time: ${incident.occurredAt.toISOString().replace("T", " ").slice(0, 19)} UTC`,
         `Severity: ${incident.severity}`,
-        `See it in your account: ${env.APP_URL}/monitor`,
+        `See it in your account: ${env.APP_URL}/incidents`,
       ].join("\n"),
       idempotencyKey: `incident-${incident.id}`,
     });
@@ -43,7 +43,11 @@ async function emailAlert(user, camera, incident) {
 }
 
 export async function listIncidents(req, res) {
-  res.json({ incidents: await incidentModel.listIncidents(req.user.id, req.valid) });
+  res.json(await incidentModel.listIncidents(req.user.id, req.valid));
+}
+
+export async function showSummary(req, res) {
+  res.json(await incidentModel.summariseIncidents(req.user.id, req.valid));
 }
 
 export async function createIncident(req, res) {

@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import AccountMenu from "../components/AccountMenu.jsx";
+import CameraNotice from "../components/CameraNotice.jsx";
+import CameraPicker from "../components/CameraPicker.jsx";
 import EmailNotice from "../components/EmailNotice.jsx";
 import ErrorState from "../components/ErrorState.jsx";
 import IncidentCard from "../components/IncidentCard.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import VideoCanvas from "../components/VideoCanvas.jsx";
 import ZoneEditor from "../components/ZoneEditor.jsx";
 import ZoneOverlay from "../components/ZoneOverlay.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useMonitorData } from "../hooks/useMonitorData.js";
 import { reportError } from "../utils/reportError.js";
+import { readSaved, save } from "../utils/storage.js";
 
 const MODEL = {
   modelUrl: "/yolo11n.onnx",
@@ -65,9 +68,30 @@ const QUEUE_PROBLEMS = {
     "You are signed out, so new alerts are kept on this device. Sign in again with the same account to save them.",
 };
 
+const NOTICE = "camera notice seen";
+// The key that remembers which device on this computer shows a saved camera.
+const deviceKey = (cameraId) => `video device ${cameraId ?? "visitor"}`;
+
 const IDLE_MODEL = { status: "idle", percent: 0, backend: null, error: null, worker: null };
 
 const stopStream = (stream) => stream?.getTracks().forEach((track) => track.stop());
+
+// Opens the given device, or any camera when there is none or it is not connected.
+async function getVideo(deviceId) {
+  const video = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  if (deviceId) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        // "ideal" is not enough: Chrome may then open another device.
+        video: { ...video, deviceId: { exact: deviceId } },
+        audio: false,
+      });
+    } catch (error) {
+      if (error.name !== "OverconstrainedError") throw error;
+    }
+  }
+  return navigator.mediaDevices.getUserMedia({ video, audio: false });
+}
 
 export default function Monitor() {
   const { user, status: authStatus, reload: reloadUser } = useAuth();
@@ -76,7 +100,12 @@ export default function Monitor() {
   const [stream, setStream] = useState(null);
   const [opening, setOpening] = useState(false);
   const [cameraError, setCameraError] = useState(null);
-  const [model, setModel] = useState(IDLE_MODEL);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [devices, setDevices] = useState([]);
+  const [deviceId, setDeviceId] = useState("");
+  // The download starts with the page, to be ready sooner, unless the browser is saving data.
+  const [early] = useState(() => !navigator.connection?.saveData);
+  const [model, setModel] = useState({ ...IDLE_MODEL, status: early ? "loading" : "idle" });
   const [stats, setStats] = useState(null);
   const [draft, setDraft] = useState(null);
   const [savingZone, setSavingZone] = useState(false);
@@ -103,14 +132,11 @@ export default function Monitor() {
     model.worker?.postMessage({ type: "zones", zones });
   }, [model.worker, zones]);
 
-  function loadModel() {
-    if (workerRef.current) return;
-
+  function startWorker() {
     const worker = new Worker(new URL("../vision/visionWorker.js", import.meta.url), {
       type: "module",
     });
     workerRef.current = worker;
-    setModel({ ...IDLE_MODEL, status: "loading" });
 
     const report = ({ error, step, debugIds }, level) =>
       reportError(error, { level, debugIds, tags: { vision: step } });
@@ -143,6 +169,16 @@ export default function Monitor() {
     worker.postMessage({ type: "init", ...MODEL });
   }
 
+  useEffect(() => {
+    if (early) startWorker();
+  }, [early]);
+
+  function loadModel() {
+    if (workerRef.current) return;
+    setModel({ ...IDLE_MODEL, status: "loading" });
+    startWorker();
+  }
+
   function closeCamera() {
     stopStream(streamRef.current);
     streamRef.current = null;
@@ -150,28 +186,31 @@ export default function Monitor() {
     setStats(null);
   }
 
-  async function openCamera() {
+  async function openCamera(cameraId = data.cameraId) {
     setCameraError(null);
     setOpening(true);
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw Object.assign(new Error("Camera API missing"), { name: "Unsupported" });
       }
-      const next = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
+      const next = await getVideo(readSaved(deviceKey(cameraId)));
       if (!mounted.current) {
         stopStream(next);
         return;
       }
 
-      next.getVideoTracks()[0].addEventListener("ended", () => {
+      const [track] = next.getVideoTracks();
+      track.addEventListener("ended", () => {
         closeCamera();
         setCameraError(CAMERA_ERRORS.Ended);
       });
+      stopStream(streamRef.current);
       streamRef.current = next;
       setStream(next);
+      setDeviceId(track.getSettings().deviceId ?? "");
+      // Browsers only name the devices once the camera is allowed.
+      const all = await navigator.mediaDevices.enumerateDevices();
+      setDevices(all.filter(({ kind }) => kind === "videoinput"));
     } catch (error) {
       setCameraError(CAMERA_ERRORS[error.name] ?? UNKNOWN_CAMERA_ERROR);
     } finally {
@@ -181,7 +220,25 @@ export default function Monitor() {
 
   function start() {
     loadModel();
+    if (readSaved(NOTICE)) openCamera();
+    else setNoticeOpen(true);
+  }
+
+  function acceptNotice() {
+    save(NOTICE, "yes");
+    setNoticeOpen(false);
     openCamera();
+  }
+
+  function selectDevice(id) {
+    save(deviceKey(data.cameraId), id);
+    openCamera();
+  }
+
+  function selectCamera(id) {
+    data.selectCamera(id);
+    const device = readSaved(deviceKey(id));
+    if (stream && device && device !== deviceId) openCamera(id);
   }
 
   const onResult = useCallback(
@@ -239,23 +296,16 @@ export default function Monitor() {
 
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <Link to="/" className="text-sm text-content-muted hover:text-content">
-            SentinelVision
-          </Link>
-          <h1 className="text-2xl font-semibold tracking-tight">Monitor</h1>
-          <AccountMenu />
-        </div>
+      <PageHeader title="Monitor" keepOpen={Boolean(stream)}>
         <button
           type="button"
           onClick={stream ? closeCamera : start}
-          disabled={opening}
+          disabled={opening || noticeOpen}
           className="cursor-pointer rounded-md bg-accent px-4 py-2 font-medium text-on-accent hover:opacity-90 disabled:cursor-default disabled:opacity-60"
         >
           {stream ? "Stop camera" : opening ? "Opening camera…" : "Start camera"}
         </button>
-      </header>
+      </PageHeader>
 
       {authStatus === "error" && (
         <ErrorState
@@ -283,6 +333,13 @@ export default function Monitor() {
           )}
         </p>
       )}
+      {noticeOpen && (
+        <CameraNotice
+          signedIn={Boolean(user)}
+          onAccept={acceptNotice}
+          onCancel={() => setNoticeOpen(false)}
+        />
+      )}
       {cameraError && <ErrorState {...cameraError} onRetry={start} />}
       {model.error && <ErrorState {...model.error} onRetry={loadModel} />}
 
@@ -295,7 +352,7 @@ export default function Monitor() {
             id="model-progress"
             max="100"
             value={model.percent}
-            className="mt-2 block h-2 w-full accent-accent"
+            className="mt-2 block h-2 w-full appearance-none overflow-hidden rounded bg-edge [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-edge [&::-webkit-progress-value]:bg-accent"
           />
         </div>
       )}
@@ -305,6 +362,21 @@ export default function Monitor() {
           WebGPU is not available, so detection is running on the processor. It works, but boxes
           update more slowly.
         </p>
+      )}
+
+      {data.status === "ready" && (user || (stream && devices.length > 1)) && (
+        <CameraPicker
+          cameras={data.cameras}
+          cameraId={data.cameraId}
+          canSave={Boolean(user)}
+          devices={stream ? devices : []}
+          deviceId={deviceId}
+          disabled={Boolean(draft) || opening}
+          onSelect={selectCamera}
+          onSave={data.saveCamera}
+          onDelete={data.deleteCamera}
+          onSelectDevice={selectDevice}
+        />
       )}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -322,14 +394,22 @@ export default function Monitor() {
             </p>
           )}
 
-          {stream && stats && (
-            <p className="text-content-muted tabular-nums">
-              People in view: <strong className="text-content">{stats.people}</strong>
-              {" · "}
-              {stats.durationMs} ms per frame
-              {" · "}
-              {model.backend === "webgpu" ? "WebGPU" : "WASM"}
-            </p>
+          {stream && (
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-content-muted tabular-nums">
+              <p className="flex items-center gap-2 text-content">
+                <span aria-hidden="true" className="size-2.5 rounded-full bg-danger" />
+                Camera on
+              </p>
+              {stats && (
+                <p>
+                  People in view: <strong className="text-content">{stats.people}</strong>
+                  {" · "}
+                  {stats.durationMs} ms per frame
+                  {" · "}
+                  {model.backend === "webgpu" ? "WebGPU" : "WASM"}
+                </p>
+              )}
+            </div>
           )}
         </div>
 

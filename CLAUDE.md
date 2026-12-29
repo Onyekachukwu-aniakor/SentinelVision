@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **SentinelVision: Real-Time Incident Detection and Monitoring Platform.** Detects and tracks people in a webcam or video file, and raises an incident when a rule is broken (zone intrusion, loitering, no helmet).
 
-**Status: phases 1-5 done.** Both apps are deployed and connected to Neon, and the Monitor page detects people from the webcam, gives each one a lasting ID, and raises on-screen alerts for the zones the user draws. Signed-in users have their zones and incidents saved, with a photo of each incident. They confirm their email, can reset their password, and can delete their account. Visitors can use the monitor without an account, and a refresh clears their zones and alerts. Anything below that belongs to a later phase is the agreed design, not existing code. Tick phases off as they are finished, and correct this file when the code differs from it.
+**Status: phases 1-6 done.** Both apps are deployed and connected to Neon, and the Monitor page detects people from the webcam, gives each one a lasting ID, and raises on-screen alerts for the zones the user draws. Signed-in users have their zones and incidents saved, with a photo of each incident. They confirm their email, can reset their password, and can delete their account. They can have several cameras, each with its own zones, look through past incidents on the History page (`/incidents`), and see totals and charts on the Analytics page. Visitors can use the monitor without an account, and a refresh clears their zones and alerts. Anything below that belongs to a later phase is the agreed design, not existing code. Tick phases off as they are finished, and correct this file when the code differs from it.
 
 ## Fixed decisions
 
@@ -92,18 +92,20 @@ Real Time Computer Vision/
 │   │   ├── api/         axios.js
 │   │   ├── components/  VideoCanvas.jsx  ZoneEditor.jsx  ZoneOverlay.jsx  IncidentCard.jsx
 │   │   │                ThemeSwitcher.jsx  CameraNotice.jsx  ErrorState.jsx
+│   │   │                CameraPicker.jsx  PageHeader.jsx  SelectField.jsx  BarChart.jsx
 │   │   │                AccountPage.jsx  AccountForm.jsx  AccountMenu.jsx  EmailNotice.jsx
 │   │   ├── context/     AuthContext.jsx  ThemeContext.jsx
-│   │   ├── hooks/       useMonitorData.js
-│   │   ├── pages/       Home.jsx  Demo.jsx  Login.jsx  Register.jsx  Monitor.jsx
+│   │   ├── hooks/       useMonitorData.js  useCameraOptions.js
+│   │   ├── pages/       Home.jsx  Demo.jsx (phase 7)  Login.jsx  Register.jsx  Monitor.jsx
 │   │   │                ForgotPassword.jsx  ResetPassword.jsx  ConfirmEmail.jsx  Account.jsx
-│   │   │                Incidents.jsx  Analytics.jsx  Assistant.jsx
+│   │   │                Incidents.jsx  Analytics.jsx  NotFound.jsx
+│   │   │                Assistant.jsx (phase 9)
 │   │   ├── vision/      visionWorker.js  openCv.js  detector.js  byteTrack.js
 │   │   │                incidentRules.js
-│   │   ├── utils/       incidentQueue.js  reportError.js
+│   │   ├── utils/       incidentQueue.js  reportError.js  storage.js
 │   │   ├── App.jsx  main.jsx  index.css  errorReporting.js
 │   ├── tests/           byteTrack.test.js  incidentRules.test.js  detector.test.js
-│   │                Home.test.jsx  Monitor.test.jsx  account.test.jsx
+│   │                Home.test.jsx  Monitor.test.jsx  account.test.jsx  pages.test.jsx
 │   │                incidentQueue.test.js  errorReporting.test.js
 │   │                fixtures/  generate.py  expected.json  tracks.json  tall.png  wide.png
 │   ├── vite.config.js
@@ -175,6 +177,8 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 
 - `detector.js` receives its model and labels URLs as arguments. Class numbers come from the labels file and are never hard-coded, so phase 8 can swap models.
 - Preprocessing must match Ultralytics: letterbox to 640×640, RGB order, pixels scaled to 0-1, NCHW layout. A mismatch lowers accuracy without raising an error. `detector.test.js` compares results with saved Python output for the same images.
+- `yolo11n.onnx` stores its weights as 16-bit numbers and turns them back into 32-bit ones when it loads, which halves the download. `generate.py` does this. When the file changes, update `MODEL_SIZE` in `visionWorker.js`, which the loading bar uses.
+- The model starts downloading when the Monitor page opens, before the camera is started, unless the browser is set to save data.
 - Use WebGPU and fall back to WASM. `visionWorker.js` picks the backend itself and does one warm-up run, so a GPU that fails at that point also falls back.
 - The site is cross-origin isolated so that WASM can use several threads. The headers are in both `vercel.json` and `vite.config.js`; keep them in step. Images from other domains (such as Cloudinary) load without cookies because of this.
 - `detect()` returns boxes in frame pixels. `Monitor.jsx` sets the model, the classes and the score threshold. The threshold is 0.1 so that ByteTrack gets low-confidence boxes; do not raise it.
@@ -191,6 +195,15 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 - Zone corners drawn within 3% of the frame's edge snap to it, because someone close to the camera has a box that ends at the bottom of the frame.
 - When incidents fire, the worker adds a JPEG `photo` of that same frame to the result.
 - Helmet rule (phase 8): track `person` boxes, match each `no_helmet` box to the person it overlaps, and fire after 3 seconds.
+
+## Client rules
+
+- **Leaving the Monitor page stops the camera**, so while it is on, links to other pages open in a new tab (`keepOpen` in `PageHeader.jsx`).
+- **Cameras:** a saved camera is a name with its own zones. Which video device shows it is remembered only in the browser, because device IDs differ between computers. Ask for a device with `exact`: with `ideal`, Chrome may open another one.
+- **Camera notice:** shown once per browser, before the first request for the camera.
+- **History and Analytics** keep their filters in the address. Older incidents are loaded with `before` and `beforeId`, the last incident on the page, not with page numbers, so new incidents do not shift the list. `GET /api/incidents/summary` counts days and hours in the time zone the browser sends.
+- **Charts** use `BarChart.jsx`, with the `series-1` to `series-3` tokens in that order. Each incident type keeps its colour, and every chart has a table for people who cannot read it by colour.
+- Preferences go through `utils/storage.js`, because `localStorage` throws when the browser blocks it.
 
 ## Server rules
 
@@ -222,7 +235,7 @@ Both Vercel projects are connected to GitHub, so a push to `main` deploys them. 
 
 ## Themes
 
-Dark, light, sunset and high contrast. `ThemeContext` sets `data-theme` on `<html>`, and `index.css` maps CSS variables to Tailwind tokens with `@theme inline`. Components use tokens such as `bg-surface` and `text-content`, never fixed colours. Tailwind v4 is configured in CSS, so there is no `tailwind.config.js`.
+Dark, light, sunset and high contrast. `ThemeContext` sets `data-theme` on `<html>` and saves the choice, a small script in `index.html` applies it before the first paint, and `index.css` maps CSS variables to Tailwind tokens with `@theme inline`. Components use tokens such as `bg-surface` and `text-content`, never fixed colours. Tailwind v4 is configured in CSS, so there is no `tailwind.config.js`.
 
 ## Phases
 
@@ -254,7 +267,7 @@ Where each vision component is used (**Build** = first written, **Update** = cha
 - [x] **3. Tracking (JS).** Write ByteTrack in JavaScript and feed it YOLO's boxes, including low-confidence ones. *Done when IDs stay stable as people move and briefly overlap.*
 - [x] **4. Incident rules (JS).** Zone editor with 0-1 coordinates, OpenCV.js zone check, intrusion and loitering rules timed by ByteTrack ID, grace period, cooldown. *Done when one intrusion creates exactly one alert.*
 - [x] **5. Server (JS).** Auth, cameras, zones, incidents, ownership checks, rate limits, signed uploads, retry queue, email alerts, snapshot deletion and cleanup. *Done when incidents survive a refresh and a dropped connection, with no duplicates.*
-- [ ] **6. Client (JS).** All pages except Assistant, incident history, analytics, four themes, camera notice. *Done when a user can do everything from the interface.*
+- [x] **6. Client (JS).** All pages except Assistant and Demo, incident history, analytics, four themes, camera notice. *Done when a user can do everything from the interface.*
 - [ ] **7. Test and launch (JS).** Tests, GitHub Actions, Sentry, no-login demo using `demo.mp4`, README, and an incident evaluation reporting precision, recall and false alarms per hour. *Done when a stranger can try it from a link.*
 - [ ] **8. Fine-tuning (Python in `ml/`, then JS).** Train YOLO on `person`, `helmet` and `no_helmet`, compare it with a baseline on unseen images, export to ONNX, load it in the client and add the no-helmet rule. *Done when mAP, precision and recall are recorded and the rule works in the live app.*
 - [ ] **9. AI assistant (JS).** Answer questions about the user's incidents. *Done when it has been scored on 20-30 questions with known answers.*

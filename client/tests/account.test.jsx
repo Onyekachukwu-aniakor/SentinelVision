@@ -30,6 +30,11 @@ const incident = {
   occurredAt: "2026-12-01T10:00:00.000Z",
 };
 
+class FakeWorker extends EventTarget {
+  postMessage() {}
+  terminate() {}
+}
+
 let answers;
 const status = (code, message) => {
   throw Object.assign(new Error(), { response: { status: code, data: { message } } });
@@ -47,9 +52,10 @@ function open(path) {
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("Worker", FakeWorker);
   answers = {
     "/auth/me": () => ({ user }),
-    "/cameras": () => ({ cameras: [{ id: "c1" }] }),
+    "/cameras": () => ({ cameras: [{ id: "c1", name: "Yard" }] }),
     "/zones": () => ({ zones: [zone] }),
     "/incidents": () => ({ incidents: [incident] }),
   };
@@ -59,6 +65,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

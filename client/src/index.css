@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-/* Each theme sets these variables. Phase 6 adds light, sunset and high contrast. */
+/* Each theme sets these variables. The series colours are for charts, and stay apart for people
+   with colour blindness when used in this order. */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
@@ -13,6 +14,49 @@
   --on-accent: #06121f;
   --success: #4ade80;
   --danger: #f87171;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --surface: #f5f7fa;
+  --surface-raised: #ffffff;
+  --content: #14202f;
+  --content-muted: #4f6076;
+  --edge: #c3cedb;
+  --accent: #0b63bd;
+  --on-accent: #ffffff;
+  --success: #15703a;
+  --danger: #c22626;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+}
+
+[data-theme="sunset"] {
+  --surface: #2a1424;
+  --surface-raised: #3b1f31;
+  --content: #ffeede;
+  --content-muted: #dcb8b2;
+  --edge: #6b4456;
+  --accent: #ffb454;
+  --on-accent: #2a1424;
+  --success: #7fd99a;
+  --danger: #ff8a98;
+}
+
+[data-theme="contrast"] {
+  --surface: #000000;
+  --surface-raised: #000000;
+  --content: #ffffff;
+  --content-muted: #ffffff;
+  --edge: #ffffff;
+  --accent: #ffe600;
+  --on-accent: #000000;
+  --success: #3dff7a;
+  --danger: #ff9c9c;
 }
 
 @theme inline {
@@ -25,8 +69,16 @@
   --color-on-accent: var(--on-accent);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
 }
 
 body {
   @apply bg-surface text-content antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

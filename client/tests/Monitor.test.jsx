@@ -24,9 +24,20 @@ class FakeWorker extends EventTarget {
 }
 
 function fakeCamera() {
-  const track = Object.assign(new EventTarget(), { stop: vi.fn() });
+  const track = Object.assign(new EventTarget(), {
+    stop: vi.fn(),
+    getSettings: () => ({ deviceId: "d1" }),
+  });
   const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
-  return { track, getUserMedia: vi.fn().mockResolvedValue(stream) };
+  return {
+    track,
+    getUserMedia: vi.fn().mockResolvedValue(stream),
+    enumerateDevices: vi.fn().mockResolvedValue([
+      { kind: "videoinput", deviceId: "d1", label: "Laptop camera" },
+      { kind: "audioinput", deviceId: "m1", label: "Microphone" },
+      { kind: "videoinput", deviceId: "d2", label: "USB camera" },
+    ]),
+  };
 }
 
 async function startMonitor(mediaDevices) {
@@ -39,6 +50,7 @@ async function startMonitor(mediaDevices) {
 
 beforeEach(() => {
   workers = [];
+  localStorage.setItem("camera notice seen", "yes");
   reportError.mockClear();
   vi.stubGlobal("Worker", FakeWorker);
   vi.stubGlobal("requestAnimationFrame", vi.fn());
@@ -48,12 +60,74 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   delete navigator.mediaDevices;
+  delete navigator.connection;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 describe("Monitor", () => {
+  it("shows the camera notice once, before asking for the camera", async () => {
+    localStorage.clear();
+    const camera = fakeCamera();
+    await startMonitor(camera);
+    expect(screen.getByRole("heading", { name: "Before you start the camera" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(camera.getUserMedia).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /I understand/ })));
+    expect(camera.getUserMedia).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop camera" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start camera" })));
+    expect(camera.getUserMedia).toHaveBeenCalledTimes(2);
+  });
+
+  it("downloads the model before the camera starts, unless the browser is saving data", () => {
+    render(<Monitor />, { wrapper: MemoryRouter });
+    expect(workers).toHaveLength(1);
+    expect(screen.getByRole("progressbar")).toBeTruthy();
+    cleanup();
+
+    Object.defineProperty(navigator, "connection", {
+      value: { saveData: true },
+      configurable: true,
+    });
+    render(<Monitor />, { wrapper: MemoryRouter });
+    expect(workers).toHaveLength(1);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("switches to another video device and remembers it", async () => {
+    const camera = fakeCamera();
+    await startMonitor(camera);
+    const select = screen.getByLabelText("Video from");
+    expect([...select.options].map(({ text }) => text)).toEqual(["Laptop camera", "USB camera"]);
+
+    await act(async () => fireEvent.change(select, { target: { value: "d2" } }));
+    expect(camera.track.stop).toHaveBeenCalledOnce();
+    expect(camera.getUserMedia.mock.lastCall[0].video.deviceId).toEqual({ exact: "d2" });
+    expect(localStorage.getItem("video device visitor")).toBe("d2");
+    expect(screen.queryByRole("button", { name: "Add camera" })).toBeNull();
+
+    // Unplugged since: any other camera is better than an error.
+    const missing = Object.assign(new Error(), { name: "OverconstrainedError" });
+    camera.getUserMedia.mockRejectedValueOnce(missing);
+    fireEvent.click(screen.getByRole("button", { name: "Stop camera" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start camera" })));
+    expect(camera.getUserMedia.mock.lastCall[0].video.deviceId).toBeUndefined();
+    expect(screen.getByRole("button", { name: "Stop camera" })).toBeTruthy();
+  });
+
+  it("opens other pages in a new tab while the camera is on", async () => {
+    await startMonitor(fakeCamera());
+    expect(screen.getByRole("link", { name: "History" }).target).toBe("_blank");
+    fireEvent.click(screen.getByRole("button", { name: "Stop camera" }));
+    expect(screen.getByRole("link", { name: "History" }).target).toBe("");
+  });
+
   it.each([
     ["NotAllowedError", "Camera access was denied"],
     ["NotFoundError", "No camera found"],

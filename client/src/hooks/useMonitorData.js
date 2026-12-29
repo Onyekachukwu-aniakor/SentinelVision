@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "../api/axios.js";
 import { createIncidentQueue } from "../utils/incidentQueue.js";
+import { readSaved, save } from "../utils/storage.js";
 
 const MAX_INCIDENTS = 50;
 
@@ -12,17 +13,32 @@ function merge(current, added) {
     .slice(0, MAX_INCIDENTS);
 }
 
-// The zones and incidents on the Monitor page. They are saved to the server for a signed-in
-// user, and kept in memory for a visitor. Mount again when the user changes.
+const lastCamera = (userId) => `camera ${userId}`;
+
+// The cameras, zones and incidents on the Monitor page. They are saved to the server for a
+// signed-in user, and kept in memory for a visitor, who has no cameras. Mount again when the
+// user changes.
 export function useMonitorData(user) {
   const userId = user?.id;
-  const [zones, setZones] = useState([]);
+  const [cameras, setCameras] = useState([]);
+  const [cameraId, setCameraId] = useState(null);
+  // The zones of every camera. `zones` below are the ones of the chosen camera.
+  const [allZones, setZones] = useState([]);
   const [incidents, setIncidents] = useState([]);
   const [status, setStatus] = useState(userId ? "loading" : "ready");
   const [problem, setProblem] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  const cameraId = useRef(null);
   const queue = useRef(null);
+
+  const zones = useMemo(
+    () => (userId ? allZones.filter((zone) => zone.cameraId === cameraId) : allZones),
+    [userId, allZones, cameraId],
+  );
+  // For addIncidents, which must stay the same function: replacing it can lose a result.
+  const latest = useRef({ allZones, cameraId });
+  useEffect(() => {
+    latest.current = { allZones, cameraId };
+  }, [allZones, cameraId]);
 
   const update = useCallback(
     (clientId, change) =>
@@ -39,11 +55,13 @@ export function useMonitorData(user) {
     let cancelled = false;
 
     Promise.all([api.get("/cameras"), api.get("/zones"), api.get("/incidents")])
-      .then(([cameras, savedZones, savedIncidents]) => {
+      .then(([savedCameras, savedZones, savedIncidents]) => {
         if (cancelled) return;
-        // Phase 6 adds a choice of camera. Until then there is one per user.
-        cameraId.current = cameras.data.cameras[0]?.id ?? null;
-        setZones(savedZones.data.zones.filter((zone) => zone.cameraId === cameraId.current));
+        const list = savedCameras.data.cameras;
+        const last = readSaved(lastCamera(userId));
+        setCameras(list);
+        setCameraId((list.find(({ id }) => id === last) ?? list[0])?.id ?? null);
+        setZones(savedZones.data.zones);
         setIncidents((current) => merge(current, savedIncidents.data.incidents));
         setStatus("ready");
       })
@@ -89,7 +107,10 @@ export function useMonitorData(user) {
     );
     if (!saving) return;
     for (const incident of added) {
-      queue.current.add({ ...incident, cameraId: cameraId.current }, photo);
+      // The camera may have been changed just after this frame, so go by the zone.
+      const zone = latest.current.allZones.find(({ id }) => id === incident.zoneId);
+      const camera = zone?.cameraId ?? latest.current.cameraId;
+      queue.current.add({ ...incident, cameraId: camera }, photo);
     }
   }, []);
 
@@ -106,17 +127,47 @@ export function useMonitorData(user) {
     update(clientId, () => ({ snapshotUrl: null }));
   }
 
+  function selectCamera(id) {
+    setCameraId(id);
+    if (id) save(lastCamera(userId), id);
+  }
+
+  // Renames the camera with this ID. Without an ID, adds one and switches to it.
+  async function saveCamera({ id, name }) {
+    if (!id) {
+      const { data } = await api.post("/cameras", { name });
+      setCameras((current) => [...current, data.camera]);
+      selectCamera(data.camera.id);
+      return data.camera;
+    }
+    const { data } = await api.put(`/cameras/${id}`, { name });
+    setCameras((current) => current.map((other) => (other.id === id ? data.camera : other)));
+    setIncidents((current) =>
+      current.map((incident) =>
+        incident.cameraId === id ? { ...incident, cameraName: data.camera.name } : incident,
+      ),
+    );
+    return data.camera;
+  }
+
+  // The server deletes its zones, incidents and photos too.
+  async function deleteCamera(id) {
+    await api.delete(`/cameras/${id}`);
+    const left = cameras.filter((camera) => camera.id !== id);
+    setCameras(left);
+    setZones((current) => current.filter((zone) => zone.cameraId !== id));
+    setIncidents((current) => current.filter((incident) => incident.cameraId !== id));
+    if (id === cameraId) selectCamera(left[0]?.id ?? null);
+  }
+
   async function saveZone(zone) {
     const exists = zones.some(({ id }) => id === zone.id);
     let saved = zone;
     if (userId) {
-      if (!cameraId.current) {
-        const { data } = await api.post("/cameras", { name: "My camera" });
-        cameraId.current = data.camera.id;
-      }
+      const camera = cameraId ?? (await saveCamera({ name: "My camera" })).id;
       const { data } = exists
         ? await api.put(`/zones/${zone.id}`, zone)
-        : await api.post("/zones", { ...zone, cameraId: cameraId.current });
+        : await api.post("/zones", { ...zone, cameraId: camera });
       saved = data.zone;
     }
     setZones((current) =>
@@ -135,6 +186,11 @@ export function useMonitorData(user) {
   }
 
   return {
+    cameras,
+    cameraId,
+    selectCamera,
+    saveCamera,
+    deleteCamera,
     zones,
     incidents,
     status,

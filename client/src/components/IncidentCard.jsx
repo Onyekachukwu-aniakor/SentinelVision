@@ -5,7 +5,8 @@ const buttonStyle = "cursor-pointer text-sm text-content-muted underline hover:t
 
 // `onDismiss` only hides an alert that is not saved. Saved ones are deleted from the account.
 export default function IncidentCard({ incident, onDismiss, onDelete, onDeletePhoto }) {
-  const { type, zoneName, severity, trackId, occurredAt, snapshotUrl, state, id, live } = incident;
+  const { id, type, zoneName, cameraName, severity, trackId, occurredAt } = incident;
+  const { snapshotUrl, state, live } = incident;
   return (
     // Only new alerts are announced to screen readers, not the ones loaded from the account.
     <div
@@ -19,10 +20,16 @@ export default function IncidentCard({ incident, onDismiss, onDelete, onDeletePh
       <p className="text-sm text-content-muted">
         Person #{trackId}, {severity} severity,{" "}
         <time dateTime={occurredAt}>{new Date(occurredAt).toLocaleString()}</time>
+        {cameraName && `, ${cameraName}`}
       </p>
       {snapshotUrl && (
         <a href={snapshotUrl} target="_blank" rel="noreferrer">
-          <img src={snapshotUrl} alt="The moment of the alert" className="mt-2 w-full rounded" />
+          <img
+            src={snapshotUrl}
+            alt="The moment of the alert"
+            loading="lazy"
+            className="mt-2 aspect-video w-full rounded object-contain"
+          />
         </a>
       )}
       <div className="mt-2 flex gap-4">

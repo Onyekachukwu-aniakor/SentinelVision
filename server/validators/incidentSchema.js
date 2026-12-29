@@ -18,6 +18,34 @@ export const incidentSchema = z.object({
 
 export const uploadSchema = z.object({ clientId: z.uuid() });
 
-export const incidentListSchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+const moment = z.iso.datetime().transform((value) => new Date(value));
+
+export const incidentListSchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    cameraId: z.uuid().optional(),
+    type: z.enum(incidentType.enumValues).optional(),
+    severity: z.enum(severity.enumValues).optional(),
+    from: moment.optional(),
+    to: moment.optional(),
+    // The last incident of the page before. The ID separates incidents from the same moment.
+    before: moment.optional(),
+    beforeId: z.uuid().optional(),
+  })
+  .refine((query) => !query.before === !query.beforeId, "Send before and beforeId together");
+
+// Names such as Europe/London. Postgres reads offsets such as +01:00 the other way round.
+function isTimeZone(name) {
+  if (!/^[a-z]/i.test(name)) return false;
+  try {
+    return Boolean(new Intl.DateTimeFormat("en", { timeZone: name }));
+  } catch {
+    return false;
+  }
+}
+
+export const incidentSummarySchema = z.object({
+  days: z.coerce.number().pipe(z.literal([7, 30, 90])).default(30),
+  timeZone: z.string().max(64).refine(isTimeZone, "Unknown time zone").default("UTC"),
+  cameraId: z.uuid().optional(),
 });

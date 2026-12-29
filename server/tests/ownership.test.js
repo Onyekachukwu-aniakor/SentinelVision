@@ -24,7 +24,9 @@ describe("another user's records", () => {
     expect((await other.get("/api/cameras")).body).toEqual({ cameras: [] });
     expect((await other.get("/api/zones")).body).toEqual({ zones: [] });
     expect((await other.get(`/api/zones?cameraId=${camera.id}`)).body).toEqual({ zones: [] });
-    expect((await other.get("/api/incidents")).body).toEqual({ incidents: [] });
+    expect((await other.get("/api/incidents")).body).toEqual({ incidents: [], hasMore: false });
+    const summary = (await other.get("/api/incidents/summary?days=90")).body;
+    expect(summary).toMatchObject({ total: 0, previousTotal: 0, zones: [] });
   });
 
   it("answer 404 to changes and deletions, and stay as they were", async () => {
@@ -57,6 +59,7 @@ describe("requests without a login", () => {
     ["get", "/api/zones"],
     ["post", "/api/zones"],
     ["get", "/api/incidents"],
+    ["get", "/api/incidents/summary"],
     ["post", "/api/incidents"],
     ["delete", `/api/incidents/${crypto.randomUUID()}`],
     ["post", "/api/uploads/signature"],

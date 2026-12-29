@@ -1,7 +1,7 @@
 import { v2 as cloudinary } from "cloudinary";
 import { eq } from "drizzle-orm";
 import request from "supertest";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteImages, findImagesOlderThan, snapshotPublicId } from "../config/cloudinary.js";
 import { db } from "../config/db.js";
 import { sendEmail } from "../config/email.js";
@@ -93,6 +93,94 @@ describe("incidents", () => {
     const res = await ada.get("/api/incidents?limit=1").expect(200);
     expect(res.body.incidents).toEqual([incident]);
     await ada.get("/api/incidents?limit=1000").expect(400);
+  });
+});
+
+describe("history", () => {
+  const ids = async (query) =>
+    (await ada.get(`/api/incidents?${query}`).expect(200)).body.incidents.map((i) => i.id);
+
+  it("filters by camera, type, severity and time", async () => {
+    const own = await addCameraAndZone(ada);
+    const save = async (values) =>
+      (
+        await ada
+          .post("/api/incidents")
+          .send(incidentValues(own.camera, own.zone, { severity: "low", ...values }))
+      ).body.incident.id;
+    const first = await save({ occurredAt: "2026-11-01T10:00:00.000Z" });
+    const second = await save({ occurredAt: "2026-11-02T10:00:00.000Z", type: "loitering" });
+
+    const mine = `cameraId=${own.camera.id}`;
+    expect(await ids(mine)).toEqual([second, first]);
+    expect(await ids(`${mine}&type=loitering`)).toEqual([second]);
+    expect(await ids(`${mine}&severity=high`)).toEqual([]);
+    // The start of a period is part of it, and the end is not.
+    expect(await ids(`${mine}&from=2026-11-02T10:00:00.000Z`)).toEqual([second]);
+    expect(await ids(`${mine}&to=2026-11-02T10:00:00.000Z`)).toEqual([first]);
+    await ada.get("/api/incidents?type=other").expect(400);
+  });
+
+  it("pages through incidents from the same moment without losing or repeating any", async () => {
+    const own = await addCameraAndZone(ada);
+    for (let i = 0; i < 5; i++) {
+      await ada.post("/api/incidents").send(incidentValues(own.camera, own.zone)).expect(201);
+    }
+    const seen = [];
+    let next = "";
+    let body;
+    do {
+      ({ body } = await ada.get(`/api/incidents?cameraId=${own.camera.id}&limit=2${next}`));
+      seen.push(...body.incidents.map((i) => i.id));
+      const last = body.incidents.at(-1);
+      next = `&before=${last.occurredAt}&beforeId=${last.id}`;
+    } while (body.hasMore);
+    expect(seen).toHaveLength(5);
+    expect(new Set(seen).size).toBe(5);
+    await ada.get("/api/incidents?before=2026-11-02T10:00:00.000Z").expect(400);
+  });
+});
+
+describe("summary", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("counts in the user's days and hours", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-20T12:00:00.000Z") });
+    const bob = await signUp("bob@example.com");
+    const own = await addCameraAndZone(bob);
+    const save = (occurredAt, values) =>
+      bob
+        .post("/api/incidents")
+        .send(incidentValues(own.camera, own.zone, { occurredAt, ...values }))
+        .expect(201);
+    // In New York, which is 5 hours behind, this is still the 19th.
+    await save("2026-12-20T03:30:00.000Z", { severity: "high" });
+    await save("2026-12-20T11:00:00.000Z", { type: "loitering", zoneId: null });
+    // The last moment before the period, and its first one.
+    await save("2026-12-14T04:59:59.000Z");
+    await save("2026-12-14T05:00:00.000Z");
+
+    const summary = async (query) =>
+      (await bob.get(`/api/incidents/summary?${query}`).expect(200)).body;
+    const body = await summary("days=7&timeZone=America/New_York");
+    expect(body).toMatchObject({
+      total: 3,
+      previousTotal: 1,
+      severities: { low: 0, medium: 2, high: 1 },
+      zones: [{ name: "Gate", cameraName: "Door", count: 2 }],
+    });
+    expect(body.days).toHaveLength(7);
+    expect(body.days[0]).toEqual({ day: "2026-12-14", intrusion: 1, loitering: 0, no_helmet: 0 });
+    expect(body.days[5]).toMatchObject({ day: "2026-12-19", intrusion: 1 });
+    expect(body.days[6]).toMatchObject({ day: "2026-12-20", loitering: 1, intrusion: 0 });
+    expect([body.hours[22], body.hours[6], body.hours[0]]).toEqual([1, 1, 1]);
+
+    expect((await summary("days=7")).days[6]).toMatchObject({ intrusion: 1, loitering: 1 });
+    expect((await summary(`cameraId=${crypto.randomUUID()}`)).total).toBe(0);
+  });
+
+  it.each(["days=8", "timeZone=Mars/Base", "timeZone=%2B01:00"])("refuses %s", async (query) => {
+    await ada.get(`/api/incidents/summary?${query}`).expect(400);
   });
 });
 

@@ -1,4 +1,4 @@
-import { Link, Navigate } from "react-router";
+import { Link } from "react-router";
 import api from "../api/axios.js";
 import AccountForm from "../components/AccountForm.jsx";
 import AccountPage from "../components/AccountPage.jsx";
@@ -6,19 +6,7 @@ import EmailNotice from "../components/EmailNotice.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Account() {
-  const { user, status, reload, deleteAccount } = useAuth();
-  if (status === "loading") return <p className="p-8 text-content-muted">Loading…</p>;
-  if (status === "error") {
-    return (
-      <AccountPage title="Your account">
-        <p role="alert">Your account could not be loaded. Check your internet connection.</p>
-        <button type="button" onClick={reload} className="cursor-pointer text-accent underline">
-          Try again
-        </button>
-      </AccountPage>
-    );
-  }
-  if (!user) return <Navigate to="/login" replace />;
+  const { user, deleteAccount } = useAuth();
 
   return (
     <AccountPage title="Your account">

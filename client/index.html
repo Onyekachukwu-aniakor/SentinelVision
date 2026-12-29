@@ -6,6 +6,15 @@
     <meta name="description" content="Real-time incident detection and monitoring in the browser." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>SentinelVision</title>
+    <script>
+      // Here, so the page is never painted in the wrong theme first.
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {
+        // Storage is blocked, so the page stays dark.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

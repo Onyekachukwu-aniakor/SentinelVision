@@ -9,7 +9,7 @@ import { createIncidentRules } from "./incidentRules.js";
 // may compress files, and then the browser cannot tell us the real total.
 const OPENCV_SIZE = 13_300_000;
 const RUNTIME_SIZE = 28_700_000;
-const MODEL_SIZE = 10_700_000;
+const MODEL_SIZE = 5_400_000;
 const TOTAL_SIZE = OPENCV_SIZE + RUNTIME_SIZE + MODEL_SIZE;
 
 let detector = null;
