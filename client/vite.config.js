@@ -15,7 +15,8 @@ const sentry = () =>
   sentryVitePlugin({
     org: "sentinelvision",
     project: "sentinelvision-client",
-    sourcemaps: { delete: true },
+    // The worker's maps are written to dist first, so they need deleting after the upload.
+    sourcemaps: { filesToDeleteAfterUpload: "dist/**/*.map" },
     telemetry: false,
     // Would send the commit history, with email addresses.
     release: { setCommits: false },
