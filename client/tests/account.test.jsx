@@ -82,11 +82,30 @@ describe("signing in", () => {
 
     api.post.mockResolvedValueOnce({ data: { user } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByText(/Signed in as Ada/)).toBeTruthy();
+    expect(await screen.findByTitle("Signed in as Ada")).toBeTruthy();
     expect(api.post).toHaveBeenLastCalledWith("/auth/login", {
       email: user.email,
       password: "secret",
     });
+  });
+
+  it("offers visitors both account pages in the navbar", async () => {
+    answers["/auth/me"] = () => status(401);
+    open("/demo");
+    expect((await screen.findByRole("link", { name: "Sign in" })).getAttribute("href")).toBe("/login");
+    expect(screen.getByRole("link", { name: "Create account" }).getAttribute("href")).toBe(
+      "/register",
+    );
+  });
+
+  it("signs out from the navbar, and says so when it cannot", async () => {
+    vi.spyOn(api, "post").mockRejectedValueOnce(new Error("Network Error"));
+    open("/demo");
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Try again/);
+    api.post.mockResolvedValueOnce({});
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeTruthy();
   });
 
   it("says that nothing is saved when the server cannot be reached", async () => {

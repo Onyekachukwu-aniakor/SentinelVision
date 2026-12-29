@@ -15,11 +15,14 @@ export default function PageHeader({ title, keepOpen = false, children }) {
   return (
     <header className="flex flex-col gap-5">
       <title>{`${title} · SentinelVision`}</title>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-edge pb-4">
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Link to="/" className="font-semibold">
-            SentinelVision
-          </Link>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-edge pb-4">
+        <Link to="/" className="font-semibold max-lg:mr-auto">
+          SentinelVision
+        </Link>
+        <nav
+          aria-label="Main"
+          className="flex flex-wrap gap-x-5 gap-y-2 max-lg:order-last max-lg:w-full lg:mr-auto"
+        >
           {Object.entries(PAGES).map(([path, label]) => (
             <NavLink
               key={path}
@@ -31,13 +34,11 @@ export default function PageHeader({ title, keepOpen = false, children }) {
             </NavLink>
           ))}
         </nav>
+        <AccountMenu keepOpen={keepOpen} />
         <ThemeSwitcher />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <AccountMenu />
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {children}
       </div>
     </header>

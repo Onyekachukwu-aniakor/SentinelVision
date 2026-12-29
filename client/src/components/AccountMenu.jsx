@@ -1,41 +1,41 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../context/AuthContext.jsx";
+import SignOutButton from "./SignOutButton.jsx";
 
-const linkStyle = "cursor-pointer text-accent underline";
-
-export default function AccountMenu() {
-  const { user, status, signOut } = useAuth();
-  const [failed, setFailed] = useState(false);
+// The account links in the navbar. Phones only have room for the first one: the sign-in page
+// links to creating an account, and the account page has a button to sign out.
+export default function AccountMenu({ keepOpen = false }) {
+  const { user, status } = useAuth();
+  const target = keepOpen ? "_blank" : undefined;
 
   if (status !== "ready") return null;
   if (!user) {
     return (
-      <p className="text-content-muted">
-        <Link to="/login" className={linkStyle}>
+      <>
+        <Link to="/login" target={target} className="whitespace-nowrap hover:underline">
           Sign in
-        </Link>{" "}
-        or{" "}
-        <Link to="/register" className={linkStyle}>
-          create an account
         </Link>
-      </p>
+        <Link
+          to="/register"
+          target={target}
+          className="rounded-md bg-accent px-3 py-1.5 font-medium whitespace-nowrap text-on-accent hover:opacity-90 max-sm:hidden"
+        >
+          Create account
+        </Link>
+      </>
     );
   }
   return (
-    <p className="text-content-muted">
-      Signed in as {user.name}{" "}
-      <Link to="/account" className={linkStyle}>
-        Account
-      </Link>{" "}
-      <button
-        type="button"
-        className={linkStyle}
-        onClick={() => signOut().catch(() => setFailed(true))}
+    <>
+      <Link
+        to="/account"
+        target={target}
+        title={`Signed in as ${user.name}`}
+        className="hover:underline"
       >
-        Sign out
-      </button>
-      {failed && <span role="alert"> Could not reach the server. Try again.</span>}
-    </p>
+        Account
+      </Link>
+      <SignOutButton className="whitespace-nowrap max-sm:hidden" />
+    </>
   );
 }

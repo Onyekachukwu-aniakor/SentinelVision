@@ -3,6 +3,7 @@ import api from "../api/axios.js";
 import AccountForm from "../components/AccountForm.jsx";
 import AccountPage from "../components/AccountPage.jsx";
 import EmailNotice from "../components/EmailNotice.jsx";
+import SignOutButton from "../components/SignOutButton.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Account() {
@@ -47,9 +48,12 @@ export default function Account() {
         />
       </section>
 
-      <Link to="/monitor" className="text-accent underline">
-        Back to the monitor
-      </Link>
+      <div className="flex justify-between gap-4 text-accent">
+        <Link to="/monitor" className="underline">
+          Back to the monitor
+        </Link>
+        <SignOutButton />
+      </div>
     </AccountPage>
   );
 }

@@ -104,7 +104,7 @@ function Header() {
   const navLink = "text-content-muted hover:text-content";
   return (
     <header className="sticky top-0 z-10 border-b border-edge bg-surface px-5 sm:px-8">
-      <div className={`${inner} flex min-h-16 items-center gap-x-6`}>
+      <div className={`${inner} flex min-h-16 items-center gap-x-5`}>
         <Link to="/" className="heading mr-auto text-lg">
           SentinelVision
         </Link>
@@ -121,6 +121,7 @@ function Header() {
                 </a>
               ))}
         </nav>
+        <AccountMenu />
         <ThemeSwitcher />
       </div>
     </header>
@@ -310,8 +311,7 @@ export default function Home() {
                   View the code
                 </a>
               </div>
-              <p className="mt-4 mb-4">The demo needs no account or camera.</p>
-              <AccountMenu />
+              <p className="mt-4">The demo needs no account or camera.</p>
             </div>
             <figure className="min-w-0">
               <DetectionVideo clip="storage" show={HERO} />

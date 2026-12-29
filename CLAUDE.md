@@ -96,6 +96,7 @@ Real Time Computer Vision/
 │   │   │                ModelStatus.jsx  FrameStats.jsx  DetectionVideo.jsx
 │   │   │                CameraPicker.jsx  PageHeader.jsx  SelectField.jsx  BarChart.jsx
 │   │   │                AccountPage.jsx  AccountForm.jsx  AccountMenu.jsx  EmailNotice.jsx
+│   │   │                SignOutButton.jsx
 │   │   ├── context/     AuthContext.jsx  ThemeContext.jsx
 │   │   ├── hooks/       useMonitorData.js  useCameraOptions.js  useVisionWorker.js
 │   │   ├── pages/       Home.jsx  Demo.jsx  Login.jsx  Register.jsx  Monitor.jsx
