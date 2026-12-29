@@ -138,7 +138,8 @@ Real Time Computer Vision/
 │   ├── drizzle.config.js
 │   ├── vercel.json      cron schedule
 │   └── index.js         entry file: all app setup, see Server rules
-├── ml/                  train.py  evaluate.py  export.py  data.yaml  requirements.txt
+├── ml/                  prepare.py  train.py  export.py  evaluate.py  train.ipynb
+│                        data.yaml  requirements.txt
 ├── evaluation/          clips/  labels.json  runEvaluation.js  scoring.js  scoring.test.js
 │                        package.json  assistantQuestions.json (phase 9)
 ├── .github/workflows/   ci.yml
@@ -147,7 +148,7 @@ Real Time Computer Vision/
 
 ## Commands
 
-The `client/`, `server/` and `evaluation/` commands work now. `ml/` does not exist yet.
+All of these work now. Training needs an NVIDIA graphics card, so run `ml/train.ipynb` in Google Colab, which does every `ml/` step.
 
 ```bash
 # In client/ or server/
@@ -174,9 +175,10 @@ npm run evaluate -- shop      # clips with "shop" in the name
 
 # In ml/ (phase 8)
 pip install -r requirements.txt
-python train.py
-python evaluate.py
-python export.py
+python prepare.py     # downloads 2 GB of images
+python train.py       # carries on if it was interrupted
+python export.py      # helmet.onnx and helmet.labels.json, into client/public/
+python evaluate.py    # scores them, into results.json
 ```
 
 This project is inside OneDrive. Create the Python virtual environment outside it (for example `C:\venvs\sentinelvision`), and exclude `node_modules` from sync if installs are slow or files get locked.
@@ -203,6 +205,14 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 - Zone corners drawn within 3% of the frame's edge snap to it, because someone close to the camera has a box that ends at the bottom of the frame.
 - When incidents fire, the worker adds a JPEG `photo` of that same frame to the result.
 - Helmet rule (phase 8): track `person` boxes, match each `no_helmet` box to the person it overlaps, and fire after 3 seconds.
+
+## Helmet model (phase 8)
+
+- **Status:** the training code is tested on a small sample. The full training, the helmet rule and the app changes are not done.
+- **Images:** SHEL5K (5,000) and Ultralytics Construction-PPE (1,000), both CC BY 4.0, so credit them in the README when the model is published. `helmet` is the helmet alone, and `no_helmet` is a bare head.
+- **Test parts:** `test` is a tenth of SHEL5K, and `test_ppe` is Construction-PPE's own validation part. Never train on them. Near-copies are kept in the same part. Construction-PPE includes generated pictures, so say so wherever its scores appear.
+- SHEL5K pads its pictures with mirrored edges, which `prepare.py` cuts off, because the people in them have no labels.
+- The baseline is `yolo11n.onnx`, scored on people only, because it has no helmet classes.
 
 ## Client rules
 

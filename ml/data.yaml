@@ -1,0 +1,10 @@
+# Made by prepare.py. train.py and evaluate.py fill in the full path.
+path: datasets/helmet
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: person
+  1: helmet
+  2: no_helmet
