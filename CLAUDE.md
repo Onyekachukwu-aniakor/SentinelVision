@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **SentinelVision: Real-Time Incident Detection and Monitoring Platform.** Detects and tracks people in a webcam or video file, and raises an incident when a rule is broken (zone intrusion, loitering, no helmet).
 
-**Status: phases 1-3 done.** Both apps are deployed and connected to Neon, and the Monitor page detects people from the webcam and gives each one a lasting ID. Anything below that belongs to a later phase is the agreed design, not existing code. Tick phases off as they are finished, and correct this file when the code differs from it.
+**Status: phases 1-4 done.** Both apps are deployed and connected to Neon, and the Monitor page detects people from the webcam, gives each one a lasting ID, and raises on-screen alerts for the zones the user draws. Zones and alerts are not saved until phase 5, so a refresh clears them. Anything below that belongs to a later phase is the agreed design, not existing code. Tick phases off as they are finished, and correct this file when the code differs from it.
 
 ## Fixed decisions
 
@@ -90,7 +90,7 @@ Real Time Computer Vision/
 │   │                    helmet.onnx  helmet.labels.json (phase 8)
 │   ├── src/
 │   │   ├── api/         axios.js
-│   │   ├── components/  VideoCanvas.jsx  ZoneEditor.jsx  IncidentCard.jsx
+│   │   ├── components/  VideoCanvas.jsx  ZoneEditor.jsx  ZoneOverlay.jsx  IncidentCard.jsx
 │   │   │                ThemeSwitcher.jsx  CameraNotice.jsx  ErrorState.jsx
 │   │   ├── context/     AuthContext.jsx  ThemeContext.jsx
 │   │   ├── pages/       Home.jsx  Demo.jsx  Login.jsx  Register.jsx  Monitor.jsx
@@ -134,7 +134,7 @@ Real Time Computer Vision/
 
 ## Commands
 
-The `client/` and `server/` commands work now, but the test file named below arrives in phase 4. `evaluation/` and `ml/` do not exist yet.
+The `client/` and `server/` commands work now. `evaluation/` and `ml/` do not exist yet.
 
 ```bash
 # In client/ or server/
@@ -176,7 +176,12 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 - `byteTrack.js` and `incidentRules.js` are pure modules: no DOM access, and timestamps are passed in, never read from the clock. This lets tests and `evaluation/` run them in Node at video time. For the same reason, OpenCV, the file loader and the ONNX runtime are passed into `detector.js` (`onnxruntime-web` in the app, `onnxruntime-node` in evaluation).
 - Process only the newest frame. Drop frames while the worker is busy instead of queueing them.
 - A person's position is the bottom centre of their box. Zone points are stored as 0-1 fractions of the frame, never pixels.
-- Rules fire once per incident. Allow a short grace period for missed detections, and a cooldown per zone, because ByteTrack can give the same person a new ID.
+- Rules fire once per incident. In `incidentRules.js`:
+  - A visit survives 3 seconds without being seen inside (longer than ByteTrack remembers a lost person). Time undetected counts towards the threshold; time seen outside does not.
+  - A brand-new ID that appears where another one just vanished takes over that visit, because ByteTrack can give the same person a new ID.
+  - After an alert, the zone stays quiet until it has been clear of reported people for 10 seconds. Anyone who reaches the threshold meanwhile belongs to the same incident, so a second person joining does not raise another alert.
+- Zones use the field names in `schema.js`. `restricted` zones raise intrusions and `monitored` zones raise loitering. `Monitor.jsx` sends them to the worker in a `zones` message, and adds `clientId` and `occurredAt` to each incident.
+- Zone corners drawn within 3% of the frame's edge snap to it, because someone close to the camera has a box that ends at the bottom of the frame.
 - Helmet rule (phase 8): track `person` boxes, match each `no_helmet` box to the person it overlaps, and fire after 3 seconds.
 
 ## Server rules
@@ -235,7 +240,7 @@ Where each vision component is used (**Build** = first written, **Update** = cha
 - [x] **1. Setup (JS).** Scaffold both apps, connect Neon, create the Drizzle schema and first migration, deploy a blank version. *Done when the live site reaches the API.*
 - [x] **2. Detection (JS).** Prepare webcam frames with OpenCV.js and run pretrained YOLO on them in a Web Worker, with a loading bar and messages for denied camera, no WebGPU and failed model load. *Done when boxes appear around people on the live site.*
 - [x] **3. Tracking (JS).** Write ByteTrack in JavaScript and feed it YOLO's boxes, including low-confidence ones. *Done when IDs stay stable as people move and briefly overlap.*
-- [ ] **4. Incident rules (JS).** Zone editor with 0-1 coordinates, OpenCV.js zone check, intrusion and loitering rules timed by ByteTrack ID, grace period, cooldown. *Done when one intrusion creates exactly one alert.*
+- [x] **4. Incident rules (JS).** Zone editor with 0-1 coordinates, OpenCV.js zone check, intrusion and loitering rules timed by ByteTrack ID, grace period, cooldown. *Done when one intrusion creates exactly one alert.*
 - [ ] **5. Server (JS).** Auth, cameras, zones, incidents, ownership checks, rate limits, signed uploads, retry queue, email alerts, snapshot deletion and cleanup. *Done when incidents survive a refresh and a dropped connection, with no duplicates.*
 - [ ] **6. Client (JS).** All pages except Assistant, incident history, analytics, four themes, camera notice. *Done when a user can do everything from the interface.*
 - [ ] **7. Test and launch (JS).** Tests, GitHub Actions, Sentry, no-login demo using `demo.mp4`, README, and an incident evaluation reporting precision, recall and false alarms per hour. *Done when a stranger can try it from a link.*

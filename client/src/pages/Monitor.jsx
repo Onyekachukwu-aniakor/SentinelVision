@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import ErrorState from "../components/ErrorState.jsx";
+import IncidentCard from "../components/IncidentCard.jsx";
 import VideoCanvas from "../components/VideoCanvas.jsx";
+import ZoneEditor from "../components/ZoneEditor.jsx";
+import ZoneOverlay from "../components/ZoneOverlay.jsx";
 
 const MODEL = {
   modelUrl: "/yolo11n.onnx",
@@ -50,6 +53,8 @@ const MODEL_ERRORS = {
   },
 };
 
+const MAX_INCIDENTS = 50;
+
 const IDLE_MODEL = { status: "idle", percent: 0, backend: null, error: null, worker: null };
 
 const stopStream = (stream) => stream?.getTracks().forEach((track) => track.stop());
@@ -60,6 +65,9 @@ export default function Monitor() {
   const [cameraError, setCameraError] = useState(null);
   const [model, setModel] = useState(IDLE_MODEL);
   const [stats, setStats] = useState(null);
+  const [zones, setZones] = useState([]);
+  const [draft, setDraft] = useState(null);
+  const [incidents, setIncidents] = useState([]);
 
   const mounted = useRef(false);
   const streamRef = useRef(null);
@@ -75,6 +83,11 @@ export default function Monitor() {
       workerRef.current = null;
     };
   }, []);
+
+  // `model.worker` is null until the worker is ready for messages.
+  useEffect(() => {
+    model.worker?.postMessage({ type: "zones", zones });
+  }, [model.worker, zones]);
 
   function loadModel() {
     if (workerRef.current) return;
@@ -145,12 +158,35 @@ export default function Monitor() {
     openCamera();
   }
 
-  const onResult = useCallback(({ tracks, durationMs }) => {
+  const onResult = useCallback(({ tracks, incidents: started, durationMs }) => {
     setStats({ people: tracks.length, durationMs: Math.round(durationMs) });
+    if (!started.length) return;
+    const added = started.map(({ timestamp, ...incident }) => ({
+      ...incident,
+      clientId: crypto.randomUUID(),
+      occurredAt: new Date(Date.now() - (performance.now() - timestamp)).toISOString(),
+    }));
+    setIncidents((current) => [...added, ...current].slice(0, MAX_INCIDENTS));
   }, []);
 
+  const addPoint = (point) =>
+    setDraft((current) => ({ ...current, points: [...current.points, point] }));
+
+  function saveZone(zone) {
+    setZones((current) =>
+      current.some(({ id }) => id === zone.id)
+        ? current.map((other) => (other.id === zone.id ? zone : other))
+        : [...current, zone],
+    );
+    setDraft(null);
+  }
+
+  const deleteZone = (id) => setZones((current) => current.filter((zone) => zone.id !== id));
+  const dismiss = (clientId) =>
+    setIncidents((current) => current.filter((incident) => incident.clientId !== clientId));
+
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-5 px-6 py-8">
+    <main className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link to="/" className="text-sm text-content-muted hover:text-content">
@@ -192,23 +228,57 @@ export default function Monitor() {
         </p>
       )}
 
-      {stream ? (
-        <VideoCanvas stream={stream} worker={model.worker} onResult={onResult} />
-      ) : (
-        <p className="grid aspect-video place-items-center rounded-lg border border-dashed border-edge px-6 text-center text-content-muted">
-          Start the camera to detect and track people. The video stays on this device.
-        </p>
-      )}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex flex-col gap-5">
+          {stream ? (
+            <VideoCanvas stream={stream} worker={model.worker} onResult={onResult}>
+              <ZoneOverlay zones={zones} draft={draft} onAddPoint={addPoint} />
+            </VideoCanvas>
+          ) : (
+            <p className="grid aspect-video place-items-center rounded-lg border border-dashed border-edge px-6 text-center text-content-muted">
+              Start the camera to detect and track people. The video stays on this device.
+            </p>
+          )}
 
-      {stream && stats && (
-        <p className="text-content-muted tabular-nums">
-          People in view: <strong className="text-content">{stats.people}</strong>
-          {" · "}
-          {stats.durationMs} ms per frame
-          {" · "}
-          {model.backend === "webgpu" ? "WebGPU" : "WASM"}
-        </p>
-      )}
+          {stream && stats && (
+            <p className="text-content-muted tabular-nums">
+              People in view: <strong className="text-content">{stats.people}</strong>
+              {" · "}
+              {stats.durationMs} ms per frame
+              {" · "}
+              {model.backend === "webgpu" ? "WebGPU" : "WASM"}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-5">
+          <section aria-labelledby="alerts-title" className="rounded-lg border border-edge p-4">
+            <h2 id="alerts-title" className="font-semibold">
+              Alerts
+            </h2>
+            <div className="mt-3 flex max-h-96 flex-col gap-3 overflow-y-auto">
+              {incidents.length === 0 && (
+                <p className="text-sm text-content-muted">No alerts yet.</p>
+              )}
+              {incidents.map((incident) => (
+                <IncidentCard
+                  key={incident.clientId}
+                  incident={incident}
+                  onDismiss={() => dismiss(incident.clientId)}
+                />
+              ))}
+            </div>
+          </section>
+          <ZoneEditor
+            zones={zones}
+            draft={draft}
+            canDraw={Boolean(stream)}
+            onDraftChange={setDraft}
+            onSave={saveZone}
+            onDelete={deleteZone}
+          />
+        </div>
+      </div>
     </main>
   );
 }

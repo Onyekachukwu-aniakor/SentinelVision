@@ -6,12 +6,12 @@ Real-time incident detection and monitoring. SentinelVision will detect and trac
 
 ## Status
 
-Phases 1 to 3 of 10 are complete. The [Monitor page](https://sentinelvision-client.vercel.app/monitor) detects people from your webcam and gives each one an ID that stays with them as they move. Incident rules are next, in phase 4. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
+Phases 1 to 4 of 10 are complete. The [Monitor page](https://sentinelvision-client.vercel.app/monitor) detects people from your webcam and gives each one an ID that stays with them as they move. Draw a zone on the video to be alerted when someone enters it or stays too long. Zones and alerts are cleared by a refresh for now; accounts and saved incidents are next, in phase 5. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
 
 ## Stack
 
 - **Client:** React, Vite, Tailwind CSS v4, React Router, Axios
-- **Vision, in a Web Worker:** OpenCV.js prepares each frame, and YOLO11n finds people through ONNX Runtime Web, using WebGPU or, without it, WASM. ByteTrack, written in this repo, links the boxes from frame to frame
+- **Vision, in a Web Worker:** OpenCV.js prepares each frame, and YOLO11n finds people through ONNX Runtime Web, using WebGPU or, without it, WASM. ByteTrack, written in this repo, links the boxes from frame to frame, and the incident rules time how long each person stays in a zone
 - **Server:** Node, Express 5, Zod, Drizzle ORM, Neon Postgres
 - **Hosting:** two Vercel projects, with root directories `client` and `server`
 

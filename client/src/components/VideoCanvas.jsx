@@ -32,7 +32,8 @@ function drawBoxes(canvas, { tracks, width, height }) {
 }
 
 // Shows the camera and draws the worker's boxes over it. `worker` is null until it is ready.
-export default function VideoCanvas({ stream, worker, onResult }) {
+// `children` are placed on top, at the size of the video.
+export default function VideoCanvas({ stream, worker, onResult, children }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
 
@@ -98,14 +99,18 @@ export default function VideoCanvas({ stream, worker, onResult }) {
     };
   }, [stream, worker, onResult]);
 
+  // `children` sit outside the rounded clipping, which would swallow clicks in the corners.
   return (
-    <div className="relative overflow-hidden rounded-lg border border-edge bg-surface-raised">
-      <video ref={videoRef} muted playsInline aria-label="Live camera" className="block w-full" />
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 size-full"
-      />
+    <div className="relative rounded-lg border border-edge bg-surface-raised">
+      <div className="overflow-hidden rounded-[inherit]">
+        <video ref={videoRef} muted playsInline aria-label="Live camera" className="block w-full" />
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 size-full"
+        />
+      </div>
+      {children}
     </div>
   );
 }

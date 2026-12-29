@@ -3,6 +3,7 @@ import runtimeModuleUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mj
 import runtimeWasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 import { createTracker } from "./byteTrack.js";
 import { createDetector } from "./detector.js";
+import { createIncidentRules } from "./incidentRules.js";
 
 // Approximate download sizes in bytes, used only for the loading bar. The server
 // may compress files, and then the browser cannot tell us the real total.
@@ -12,6 +13,7 @@ const MODEL_SIZE = 10_700_000;
 const TOTAL_SIZE = OPENCV_SIZE + RUNTIME_SIZE + MODEL_SIZE;
 
 let detector = null;
+let rules = null;
 const tracker = createTracker();
 let canvas = null;
 let context = null;
@@ -120,6 +122,7 @@ async function init({ modelUrl, labelsUrl, classes, scoreThreshold }) {
     backend = "wasm";
     detector = await start(backend);
   }
+  rules = createIncidentRules({ cv });
   postMessage({ type: "ready", backend });
 }
 
@@ -135,9 +138,11 @@ async function processFrame({ bitmap, timestamp }) {
 
   const detections = await detector.detect(context.getImageData(0, 0, width, height));
   const tracks = tracker.update(detections, timestamp);
+  const incidents = rules.update(tracks, { width, height }, timestamp);
   postMessage({
     type: "result",
     tracks,
+    incidents,
     width,
     height,
     timestamp,
@@ -148,6 +153,7 @@ async function processFrame({ bitmap, timestamp }) {
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === "init") await init(data);
+    else if (data.type === "zones") rules.setZones(data.zones);
     else if (data.type === "frame") await processFrame(data);
   } catch (error) {
     console.error(error);

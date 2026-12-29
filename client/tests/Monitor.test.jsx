@@ -107,6 +107,7 @@ describe("Monitor", () => {
         { ...person, trackId: 4 },
         { ...person, trackId: 7 },
       ],
+      incidents: [],
       width: 640,
       height: 480,
       durationMs: 100,
@@ -115,6 +116,69 @@ describe("Monitor", () => {
     expect(screen.getByText(/People in view/).textContent).toContain("People in view: 2");
     const { fillText } = HTMLCanvasElement.prototype.getContext();
     expect(fillText.mock.calls.map(([label]) => label)).toEqual(["#4 90%", "#7 90%"]);
+  });
+
+  it("sends a drawn zone to the worker and shows one alert for its incident", async () => {
+    await startMonitor(fakeCamera());
+    HTMLCanvasElement.prototype.getContext.mockReturnValue({ clearRect: vi.fn() });
+    workers[0].send({ type: "ready", backend: "webgpu" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add zone" }));
+    const save = screen.getByRole("button", { name: "Save zone" });
+    const overlay = screen.getByTestId("zone-overlay");
+    overlay.getBoundingClientRect = () => ({ left: 100, top: 50, width: 200, height: 100 });
+    fireEvent.click(overlay, { clientX: 150, clientY: 100 });
+    fireEvent.click(overlay, { clientX: 299, clientY: 100 });
+    expect(save.disabled).toBe(true);
+    fireEvent.click(overlay, { clientX: 200, clientY: 149 });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Door " } });
+    fireEvent.click(save);
+
+    const { type, zones } = workers[0].postMessage.mock.lastCall[0];
+    expect(type).toBe("zones");
+    expect(zones).toEqual([
+      {
+        id: expect.any(String),
+        name: "Door",
+        type: "restricted",
+        // The last two corners were close to an edge, so they snapped to it.
+        points: [
+          { x: 0.25, y: 0.5 },
+          { x: 1, y: 0.5 },
+          { x: 0.5, y: 1 },
+        ],
+        thresholdSeconds: 3,
+        severity: "medium",
+      },
+    ]);
+
+    const result = { type: "result", tracks: [], width: 640, height: 480, durationMs: 100 };
+    const incident = {
+      type: "intrusion",
+      zoneId: zones[0].id,
+      zoneName: "Door",
+      severity: "medium",
+      trackId: 4,
+      timestamp: 5000,
+    };
+    workers[0].send({ ...result, incidents: [incident] });
+    workers[0].send({ ...result, incidents: [] });
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("alert").textContent).toContain("Intrusion in Door");
+
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Door" }));
+    expect(workers[0].postMessage.mock.lastCall[0]).toEqual({ type: "zones", zones: [] });
+  });
+
+  it("uses the longer default time for a monitored zone", async () => {
+    await startMonitor(fakeCamera());
+    fireEvent.click(screen.getByRole("button", { name: "Add zone" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use whole view" }));
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "monitored" } });
+    expect(screen.getByLabelText("Alert after (seconds)").value).toBe("60");
   });
 
   it("turns the camera off when stopped", async () => {
