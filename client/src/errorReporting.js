@@ -7,7 +7,8 @@ export const start = (dsn) =>
   init({
     dsn,
     environment: import.meta.env.MODE,
-    sendDefaultPii: false,
+    // Sentry collects all of these unless told not to. userInfo includes the IP address.
+    dataCollection: { userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false },
     integrations: [breadcrumbsIntegration({ history: false, dom: false, console: false })],
     beforeSend(event) {
       if (event.request) event.request.url = withoutHash(event.request.url);

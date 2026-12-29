@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     setupFiles: "./tests/setup.js",
+    // Password hashing is slow on purpose, and slower still on a busy computer.
+    testTimeout: 30_000,
     // Placeholders so env.js validates. They also replace the real keys from .env, so tests
     // can never reach the real services.
     env: {

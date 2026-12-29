@@ -43,7 +43,7 @@ Run `npm run lint` and `npm test` in either folder, and `npm run build` in `clie
 
 ## Deployment
 
-A push to `main` deploys both projects. The server project needs every variable in `server/.env.example` except `PORT` and the optional ones. To get reports of errors on the live site, set `SENTRY_DSN` in the server project and `VITE_SENTRY_DSN` in the client project. `server/vercel.json` schedules the daily photo cleanup. If the server's domain changes, update the rewrite in `client/vercel.json`. 
+A push to `main` deploys both projects. The server project needs every variable in `server/.env.example` except `PORT` and the optional ones. To get reports of errors on the live site, set `SENTRY_DSN` in the server project and `VITE_SENTRY_DSN` in the client project. To make browser errors readable, also set `SENTRY_AUTH_TOKEN` in the client project: a Sentry organization token, which the build uses to upload source maps. `server/vercel.json` schedules the daily photo cleanup. If the server's domain changes, update the rewrite in `client/vercel.json`. 
 
 Use a different database for development than for the live site. Migrations are run by hand: `npm run migrate` for the database in `server/.env`, and `npm run migrate:production` for the live one, whose `DATABASE_URL` goes in `server/.env.production`. Migrate the live database before pushing code that needs it.
 

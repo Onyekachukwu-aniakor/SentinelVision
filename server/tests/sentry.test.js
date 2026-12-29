@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 // Put together here, because Sentry also sends the lines of code around an error.
 const SECRET = ["ada", "example.com"].join("@");
 const PASSWORD = ["correct", "horse"].join(" ");
+const IP_FIELD = ["ip", "address"].join("_");
 
 let sentry;
 let report;
@@ -47,6 +48,7 @@ it("reports an error during a request without the password or email in it", asyn
     .expect(201);
 
   expect(report).toContain("Resend is down");
+  expect(report).not.toContain(IP_FIELD);
   expect(report).not.toContain(SECRET);
   expect(report).not.toContain(PASSWORD);
 }, 30_000);
