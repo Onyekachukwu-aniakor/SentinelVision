@@ -19,10 +19,13 @@ vi.mock("../config/rateLimit.js", () => {
     "incidents",
     "uploads",
     "emails",
+    "assistant",
+    "assistantTotal",
   ];
   const limit = () => ({ limit: vi.fn().mockResolvedValue({ success: true }) });
   return { limits: Object.fromEntries(names.map((name) => [name, limit()])) };
 });
+vi.mock("../config/claude.js", () => ({ claude: { beta: { messages: { create: vi.fn() } } } }));
 vi.mock("../config/email.js", () => ({ sendEmail: vi.fn(async () => {}) }));
 vi.mock("../config/cloudinary.js", async (importActual) => ({
   ...(await importActual()),

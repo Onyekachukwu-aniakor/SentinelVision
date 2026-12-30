@@ -7,6 +7,7 @@ const PAGES = {
   "/monitor": "Monitor",
   "/incidents": "History",
   "/analytics": "Analytics",
+  "/assistant": "Assistant",
 };
 
 // The top of the main pages. `keepOpen` opens the other pages in a new tab, because leaving the

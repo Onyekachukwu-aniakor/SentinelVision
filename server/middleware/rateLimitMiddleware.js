@@ -4,6 +4,7 @@ import { reportError } from "../config/sentry.js";
 export const byIp = (req) => req.ip;
 export const byUser = (req) => req.user.id;
 export const byUserEmail = (req) => req.user.email;
+export const byEveryone = () => "everyone";
 export const byEmail = (req) => req.valid.email;
 
 export const rateLimit = (name, identify) =>

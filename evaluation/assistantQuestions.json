@@ -1,0 +1,379 @@
+{
+  "now": "2026-12-16T14:00:00-05:00",
+  "timeZone": "America/New_York",
+  "cameras": [
+    {
+      "name": "Yard",
+      "zones": [
+        {
+          "name": "Gate",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "high"
+        },
+        {
+          "name": "Loading bay",
+          "type": "monitored",
+          "thresholdSeconds": 60,
+          "severity": "medium"
+        }
+      ]
+    },
+    {
+      "name": "Shop",
+      "zones": [
+        {
+          "name": "Till",
+          "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "high"
+        },
+        {
+          "name": "Entrance",
+          "type": "monitored",
+          "thresholdSeconds": 120,
+          "severity": "low"
+        }
+      ]
+    },
+    {
+      "name": "Office",
+      "zones": [
+        {
+          "name": "Server room",
+          "type": "restricted",
+          "thresholdSeconds": 5,
+          "severity": "high"
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "at": "2026-11-03T09:15:00-05:00",
+      "zone": "Gate",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-11-10T22:40:00-05:00",
+      "zone": "Gate",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-11-10T23:05:00-05:00",
+      "zone": "Loading bay",
+      "type": "loitering",
+      "severity": "medium"
+    },
+    {
+      "at": "2026-11-20T13:00:00-05:00",
+      "zone": "Entrance",
+      "type": "loitering",
+      "severity": "low"
+    },
+    {
+      "at": "2026-11-27T17:30:00-05:00",
+      "zone": "Till",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-01T08:05:00-05:00",
+      "zone": "Gate",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-02T23:50:00-05:00",
+      "zone": "Gate",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-03T12:10:00-05:00",
+      "zone": "Entrance",
+      "type": "loitering",
+      "severity": "low"
+    },
+    {
+      "at": "2026-12-05T15:20:00-05:00",
+      "zone": "Loading bay",
+      "type": "loitering",
+      "severity": "medium"
+    },
+    {
+      "at": "2026-12-05T15:45:00-05:00",
+      "zone": "Loading bay",
+      "type": "loitering",
+      "severity": "medium"
+    },
+    {
+      "at": "2026-12-05T16:30:00-05:00",
+      "zone": "Gate",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-07T22:10:00-05:00",
+      "zone": "Till",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-08T02:30:00-05:00",
+      "zone": "Gate",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-09T11:00:00-05:00",
+      "zone": "Entrance",
+      "type": "loitering",
+      "severity": "low"
+    },
+    {
+      "at": "2026-12-09T11:40:00-05:00",
+      "zone": "Entrance",
+      "type": "loitering",
+      "severity": "low"
+    },
+    {
+      "at": "2026-12-11T18:00:00-05:00",
+      "zone": "Till",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-12T03:15:00-05:00",
+      "zone": "Gate",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-13T20:20:00-05:00",
+      "zone": "Loading bay",
+      "type": "loitering",
+      "severity": "medium"
+    },
+    {
+      "at": "2026-12-14T22:05:00-05:00",
+      "zone": "Gate",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-14T23:30:00-05:00",
+      "zone": "Gate",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-15T09:00:00-05:00",
+      "zone": "Entrance",
+      "type": "loitering",
+      "severity": "low"
+    },
+    {
+      "at": "2026-12-15T22:45:00-05:00",
+      "zone": "Loading bay",
+      "type": "loitering",
+      "severity": "medium"
+    },
+    {
+      "at": "2026-12-16T01:10:00-05:00",
+      "zone": "Till",
+      "type": "intrusion",
+      "severity": "high"
+    },
+    {
+      "at": "2026-12-16T10:20:00-05:00",
+      "zone": "Entrance",
+      "type": "loitering",
+      "severity": "low"
+    }
+  ],
+  "questions": [
+    {
+      "question": "How many alerts have I had in total?",
+      "expect": [
+        "\\b24\\b"
+      ]
+    },
+    {
+      "question": "How many alerts were there this month?",
+      "expect": [
+        "\\b19\\b"
+      ]
+    },
+    {
+      "question": "How many alerts did I get in November?",
+      "expect": [
+        "\\b5\\b"
+      ]
+    },
+    {
+      "question": "How many alerts were there last week?",
+      "expect": [
+        "\\b7\\b"
+      ]
+    },
+    {
+      "question": "How many alerts have there been in the last 7 days?",
+      "expect": [
+        "\\b9\\b"
+      ]
+    },
+    {
+      "question": "How many alerts today?",
+      "expect": [
+        "\\b2\\b"
+      ]
+    },
+    {
+      "question": "What happened yesterday?",
+      "expect": [
+        "Entrance",
+        "Loading bay"
+      ],
+      "never": [
+        "Gate",
+        "Till"
+      ]
+    },
+    {
+      "question": "How many high severity alerts were there in December?",
+      "expect": [
+        "\\b10\\b"
+      ]
+    },
+    {
+      "question": "How many times did someone loiter this month?",
+      "expect": [
+        "\\b9\\b"
+      ]
+    },
+    {
+      "question": "Which zone had the most alerts this month?",
+      "expect": [
+        "Gate",
+        "\\b7\\b"
+      ]
+    },
+    {
+      "question": "Which camera had more alerts in December, and how many?",
+      "expect": [
+        "Yard",
+        "\\b11\\b"
+      ]
+    },
+    {
+      "question": "Which day this month was the busiest?",
+      "expect": [
+        "5 December|December 5",
+        "\\b3\\b"
+      ]
+    },
+    {
+      "question": "On which weekday do I get the most alerts this month?",
+      "expect": [
+        "Wednesday"
+      ]
+    },
+    {
+      "question": "What hour of the day has the most alerts overall?",
+      "expect": [
+        "22:00|10 ?pm",
+        "\\b4\\b"
+      ]
+    },
+    {
+      "question": "How many alerts happened at night this month?",
+      "expect": [
+        "\\b8\\b"
+      ]
+    },
+    {
+      "question": "How many alerts at the Gate have ever happened at night?",
+      "expect": [
+        "\\b6\\b"
+      ]
+    },
+    {
+      "question": "Last week, were there more intrusions or loitering alerts?",
+      "expect": [
+        "intrusion",
+        "\\b4\\b",
+        "\\b3\\b"
+      ]
+    },
+    {
+      "question": "When was the last alert at the Till?",
+      "expect": [
+        "16 December|December 16|today",
+        "0?1:10"
+      ]
+    },
+    {
+      "question": "When was my first ever alert, and where?",
+      "expect": [
+        "3 November|November 3",
+        "Gate"
+      ]
+    },
+    {
+      "question": "Did anyone go without a helmet?",
+      "expect": [
+        "\\bno\\b|\\b0\\b|none"
+      ],
+      "never": [
+        "\\byes\\b"
+      ]
+    },
+    {
+      "question": "Has the Office camera ever raised an alert?",
+      "expect": [
+        "\\bno\\b|\\b0\\b|not|n't"
+      ],
+      "never": [
+        "\\byes\\b"
+      ]
+    },
+    {
+      "question": "How many alerts were there in the Garage zone?",
+      "expect": [
+        "Gate",
+        "no zone|n't|not|no .*Garage"
+      ]
+    },
+    {
+      "question": "How long can someone stay in the Loading bay before I get an alert?",
+      "expect": [
+        "60 seconds|1 minute|minute"
+      ]
+    },
+    {
+      "question": "Who was the person at the Gate on 14 December?",
+      "expect": [
+        "can't|cannot|can not|not able|unable|don't"
+      ]
+    },
+    {
+      "question": "And the week before that?",
+      "expect": [
+        "\\b6\\b"
+      ],
+      "before": [
+        {
+          "role": "user",
+          "content": "How many alerts were there last week?"
+        },
+        {
+          "role": "assistant",
+          "content": "There were 7 alerts last week, 7 to 13 December."
+        }
+      ]
+    }
+  ]
+}

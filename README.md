@@ -13,10 +13,11 @@ Real-time incident detection and monitoring in the browser. SentinelVision finds
 - **Monitor:** detects people from your webcam and gives each one an ID that stays with them as they move. Draw a zone on the video to be alerted when someone enters it or stays too long. No account needed.
 - **Account:** saves your cameras, zones and alerts, each alert with a photo. High-severity alerts are emailed to you once you confirm your email address. Alerts raised while the connection is down are kept in the browser and sent later, without duplicates.
 - **History and Analytics:** look through and filter past alerts, and see when and where they happen.
-- **Privacy:** only you can open your photos. They are deleted after 30 days, or sooner if you choose, and deleting your account deletes everything in it.
+- **Assistant:** answers questions such as "which zone had the most alerts last week?". It can only read your own alerts, cameras and zones, through a fixed set of searches. In a test with made-up alerts, it answered 25 of 25 questions correctly, typically in 2.5 seconds. That is a small test, written alongside the feature by an AI assistant (Claude), so it can still make mistakes. The questions are in `evaluation/assistantQuestions.json`.
+- **Privacy:** only you can open your photos. They are deleted after 30 days, or sooner if you choose, and deleting your account deletes everything in it. When you use the assistant, your question and the details of matching alerts go to Claude, an AI service run by Anthropic. Photos and video never do.
 - **Themes:** dark, light, sunset and high contrast.
 
-Phases 1 to 7 of 10 are complete. Next are a helmet rule, an assistant that answers questions about your alerts, and speed measurements. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
+Phases 1 to 7 and 9 of 10 are complete. The helmet rule is being built, and speed measurements come last. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
 
 ## How well it works
 
@@ -51,7 +52,7 @@ A separate, always-on program that posts to the same API would solve the first t
 
 - **Client:** React, Vite, Tailwind CSS v4, React Router, Axios
 - **Vision, in a Web Worker:** OpenCV.js prepares each frame, and YOLO11n finds people through ONNX Runtime Web, using WebGPU or, without it, WASM. ByteTrack, written in this repo, links the boxes from frame to frame, and the incident rules time how long each person stays in a zone
-- **Server:** Node, Express 5, Zod, Drizzle ORM, Neon Postgres, Cloudinary (photos), Upstash Redis (rate limits), Resend (email)
+- **Server:** Node, Express 5, Zod, Drizzle ORM, Neon Postgres, Cloudinary (photos), Upstash Redis (rate limits), Resend (email), Claude (assistant)
 - **Hosting:** two Vercel projects, with root directories `client` and `server`
 
 ## Run it locally
@@ -62,7 +63,7 @@ You need Node 22.13 or later, a [Neon](https://neon.com) database, and free [Clo
 # Terminal 1: API on http://localhost:4000
 cd server
 npm install
-cp .env.example .env      # then fill in every value
+cp .env.example .env      # then fill in every value that is not marked optional
 npx drizzle-kit migrate
 npm run dev
 
@@ -82,7 +83,7 @@ Run `npm run lint` and `npm test` in either folder, and `npm run build` in `clie
 
 ## Deployment
 
-A push to `main` deploys both projects. The server project needs every variable in `server/.env.example` except `PORT` and the optional ones. To get reports of errors on the live site, set `SENTRY_DSN` in the server project and `VITE_SENTRY_DSN` in the client project. To make browser errors readable, also set `SENTRY_AUTH_TOKEN` in the client project: a Sentry organization token, which the build uses to upload source maps. `server/vercel.json` schedules the daily photo cleanup. If the server's domain changes, update the rewrite in `client/vercel.json`. 
+A push to `main` deploys both projects. The server project needs every variable in `server/.env.example` except `PORT` and the optional ones. To get reports of errors on the live site, set `SENTRY_DSN` in the server project and `VITE_SENTRY_DSN` in the client project. To make browser errors readable, also set `SENTRY_AUTH_TOKEN` in the client project: a Sentry organization token, which the build uses to upload source maps. The assistant is switched off until `ANTHROPIC_API_KEY` is set in the server project. `server/vercel.json` schedules the daily photo cleanup. If the server's domain changes, update the rewrite in `client/vercel.json`.
 
 Use a different database for development than for the live site. Migrations are run by hand: `npm run migrate` for the database in `server/.env`, and `npm run migrate:production` for the live one, whose `DATABASE_URL` goes in `server/.env.production`. Migrate the live database before pushing code that needs it.
 

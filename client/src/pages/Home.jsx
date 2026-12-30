@@ -11,7 +11,12 @@ const SECTIONS = {
   "#how": "How it works",
   "#features": "Features",
 };
-const APP_PAGES = { "/monitor": "Monitor", "/incidents": "History", "/analytics": "Analytics" };
+const APP_PAGES = {
+  "/monitor": "Monitor",
+  "/incidents": "History",
+  "/analytics": "Analytics",
+  "/assistant": "Assistant",
+};
 
 const HERO = { zones: true, alert: true };
 

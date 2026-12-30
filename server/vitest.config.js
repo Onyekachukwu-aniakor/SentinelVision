@@ -20,6 +20,7 @@ export default defineConfig({
       UPSTASH_REDIS_REST_URL: "https://redis.invalid",
       UPSTASH_REDIS_REST_TOKEN: "test-token",
       RESEND_API_KEY: "test-key",
+      ANTHROPIC_API_KEY: "test-key",
     },
   },
 });

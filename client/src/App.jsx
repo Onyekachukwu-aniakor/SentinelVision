@@ -4,6 +4,7 @@ import ErrorState from "./components/ErrorState.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import Account from "./pages/Account.jsx";
 import Analytics from "./pages/Analytics.jsx";
+import Assistant from "./pages/Assistant.jsx";
 import ConfirmEmail from "./pages/ConfirmEmail.jsx";
 import Demo from "./pages/Demo.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
@@ -74,6 +75,14 @@ export default function App() {
         element={
           <UserRoute>
             <Analytics />
+          </UserRoute>
+        }
+      />
+      <Route
+        path="/assistant"
+        element={
+          <UserRoute>
+            <Assistant />
           </UserRoute>
         }
       />

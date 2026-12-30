@@ -27,4 +27,7 @@ export const limits = {
   incidents: limit("incidents", 60, "1 m"),
   uploads: limit("uploads", 60, "1 m"),
   emails: limit("emails", 20, "1 h"),
+  // Each question costs money, so there is also one limit for all users together.
+  assistant: limit("assistant", 20, "1 h"),
+  assistantTotal: limit("assistant-total", 200, "1 d"),
 };

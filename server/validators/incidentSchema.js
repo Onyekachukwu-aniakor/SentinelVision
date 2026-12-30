@@ -35,7 +35,7 @@ export const incidentListSchema = z
   .refine((query) => !query.before === !query.beforeId, "Send before and beforeId together");
 
 // Names such as Europe/London. Postgres reads offsets such as +01:00 the other way round.
-function isTimeZone(name) {
+export function isTimeZone(name) {
   if (!/^[a-z]/i.test(name)) return false;
   try {
     return Boolean(new Intl.DateTimeFormat("en", { timeZone: name }));

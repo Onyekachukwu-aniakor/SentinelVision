@@ -105,6 +105,56 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("assistant", () => {
+  const box = () => screen.getByLabelText("Your question");
+  async function ask(question) {
+    fireEvent.change(await screen.findByLabelText("Your question"), {
+      target: { value: question },
+    });
+    press("Ask");
+  }
+
+  it("asks, remembers the conversation, and can start again", async () => {
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: { answer: "There were 7." } });
+    open("/assistant");
+    fireEvent.click(await screen.findByRole("button", { name: /last week/ }));
+    expect(screen.getByText("Checking your alerts…")).toBeTruthy();
+    await screen.findByText("There were 7.");
+
+    await ask("And before that?");
+    await waitFor(() => expect(screen.getAllByText("There were 7.")).toHaveLength(2));
+    const [url, body] = post.mock.lastCall;
+    expect(url).toBe("/assistant");
+    expect(body.timeZone).toBeTruthy();
+    expect(body.messages).toEqual([
+      { role: "user", content: "How many alerts were there last week?" },
+      { role: "assistant", content: "There were 7." },
+      { role: "user", content: "And before that?" },
+    ]);
+
+    press("Start again");
+    expect(screen.queryByText("There were 7.")).toBeNull();
+    expect(screen.getByRole("button", { name: /last week/ })).toBeTruthy();
+  });
+
+  it("says what went wrong and keeps the question", async () => {
+    const message = "The assistant has not been set up yet.";
+    vi.spyOn(api, "post").mockRejectedValue({ response: { status: 503, data: { message } } });
+    open("/assistant");
+    await ask("How many?");
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(box().value).toBe("How many?");
+  });
+
+  it("needs an account", async () => {
+    answers["/auth/me"] = () => {
+      throw { response: { status: 401 } };
+    };
+    open("/assistant");
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+  });
+});
+
 describe("getting around", () => {
   it("returns to the page a visitor asked for, with its filters, after signing in", async () => {
     answers["/auth/me"] = () => {

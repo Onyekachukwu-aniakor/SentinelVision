@@ -2,6 +2,7 @@ import cookieParser from "cookie-parser";
 import express from "express";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
+import assistantRoutes from "./routes/assistantRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import cameraRoutes from "./routes/cameraRoutes.js";
 import cronRoutes from "./routes/cronRoutes.js";
@@ -29,6 +30,7 @@ app.use("/api/cameras", cameraRoutes);
 app.use("/api/zones", zoneRoutes);
 app.use("/api/incidents", incidentRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/assistant", assistantRoutes);
 app.use("/api/cron", cronRoutes);
 
 app.use(notFound);

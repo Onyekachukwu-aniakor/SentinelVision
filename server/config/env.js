@@ -22,6 +22,8 @@ export const envSchema = z.object({
       ? "https://sentinelvision-client.vercel.app"
       : "http://localhost:5173",
   ),
+  // Optional: without it, the assistant is switched off.
+  ANTHROPIC_API_KEY: z.string().optional(),
   // Optional: without it, errors are only logged.
   SENTRY_DSN: z.url().or(z.literal("")).optional(),
 });
