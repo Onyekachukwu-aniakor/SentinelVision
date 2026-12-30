@@ -4,6 +4,7 @@ import AccountMenu from "../components/AccountMenu.jsx";
 import DetectionVideo from "../components/DetectionVideo.jsx";
 import ThemeSwitcher from "../components/ThemeSwitcher.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useTheme } from "../context/ThemeContext.jsx";
 
 const PORTFOLIO = "https://myportfolio-two-iota-99.vercel.app/";
 
@@ -63,6 +64,10 @@ const AFTER_ALERT = [
 ];
 const SETUP = [
   ["Draw your own zones", "Mark any shape on the video, then set its time limit and severity."],
+  [
+    "Set a crowd limit",
+    "Choose how many people a zone can hold, and get one alert when there are too many.",
+  ],
   [
     "A photo with each alert",
     "Only you can open your photos. They are deleted after 30 days, or sooner if you choose.",
@@ -164,21 +169,31 @@ function HowItWorks() {
   );
 }
 
+// A picture of the app, in the theme the visitor has chosen.
+function AppPicture({ name, ...props }) {
+  const { theme } = useTheme();
+  return (
+    <img
+      src={`/home-${name}-${theme}.jpg`}
+      loading="lazy"
+      className="h-auto w-full rounded-lg border border-edge"
+      {...props}
+    />
+  );
+}
+
 function Features() {
-  const picture = "h-auto w-full rounded-lg border border-edge";
   return (
     <section id="features" className={`${band} border-t border-edge`}>
       <div className={inner}>
         <h2 className={title}>Everything after the alert is covered too</h2>
         <div className="mt-10 grid items-center gap-8 lg:grid-cols-[8fr_5fr] lg:gap-14">
           <figure>
-            <img
-              src="/home-analytics.jpg"
+            <AppPicture
+              name="analytics"
               width="1232"
-              height="856"
-              loading="lazy"
+              height="854"
               alt="The Analytics page: total alerts, alerts per day, alerts by time of day and zones with the most alerts"
-              className={picture}
             />
             <figcaption className="mt-3 text-sm text-content-muted">
               The Analytics page, filled with sample data.
@@ -187,14 +202,14 @@ function Features() {
           <List items={AFTER_ALERT} />
         </div>
         <div className="mt-14 grid items-center gap-8 lg:mt-20 lg:grid-cols-[5fr_8fr] lg:gap-14">
-          <img
-            src="/home-demo.jpg"
-            width="1256"
-            height="620"
-            loading="lazy"
-            alt="The demo: a worker inside the Storage zone, with the alert, its photo and the list of zones beside the video"
-            className={`${picture} lg:order-last`}
-          />
+          <div className="lg:order-last">
+            <AppPicture
+              name="demo"
+              width="1256"
+              height="595"
+              alt="The demo: a worker inside the Storage zone, with the alert, its photo and the list of zones beside the video"
+            />
+          </div>
           <List items={SETUP} />
         </div>
       </div>
@@ -229,8 +244,8 @@ export default function Home() {
               </h1>
               <p className="mt-6 text-lg text-content-muted">
                 SentinelVision watches a camera, follows each person and raises an alert when they
-                enter a restricted area or stay too long. The AI runs in your browser, so the video
-                never leaves your device.
+                enter a restricted area, stay too long, or when an area gets too crowded. The AI
+                runs in your browser, so the video never leaves your device.
               </p>
               <Link to="/demo" className={`${mainButton} mt-8`}>
                 Try the live demo

@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ThemeProvider } from "../src/context/ThemeContext.jsx";
 import Home from "../src/pages/Home.jsx";
 
 let play;
@@ -52,6 +54,26 @@ it("shows only the author and the portfolio in the footer", () => {
   expect(within(footer).getByRole("link", { name: "My Portfolio" }).href).toBe(
     "https://myportfolio-two-iota-99.vercel.app/",
   );
+});
+
+it("shows pictures of the app in the chosen theme", () => {
+  render(
+    <ThemeProvider>
+      <Home />
+    </ThemeProvider>,
+    { wrapper: MemoryRouter },
+  );
+  const picture = () => screen.getByAltText(/^The Analytics page/).getAttribute("src");
+  expect(picture()).toBe("/home-analytics-dark.jpg");
+  const select = screen.getByLabelText("Theme");
+  for (const { value } of select.options) {
+    fireEvent.change(select, { target: { value } });
+    expect(picture()).toBe(`/home-analytics-${value}.jpg`);
+    for (const name of ["analytics", "demo"]) {
+      expect(existsSync(`public/home-${name}-${value}.jpg`)).toBe(true);
+    }
+  }
+  delete document.documentElement.dataset.theme;
 });
 
 it("plays a clip only while it is on the screen", async () => {

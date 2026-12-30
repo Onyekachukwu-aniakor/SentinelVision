@@ -6,7 +6,9 @@ Real-time incident detection and monitoring in the browser. SentinelVision finds
 
 **Live site:** https://sentinelvision-client.vercel.app
 
-![The demo: a worker in the storage zone, with the alert and its photo beside the video](docs/demo.png)
+[![The demo: a worker in the storage zone, with the alert and its photo beside the video](client/public/home-demo-dark.jpg)](docs/demo-video.mp4)
+
+**[Watch the demo video](docs/demo-video.mp4)** (41 seconds, no sound)
 
 ## What it does
 
@@ -17,7 +19,7 @@ Real-time incident detection and monitoring in the browser. SentinelVision finds
 - **Privacy:** only you can open your photos. They are deleted after 30 days, or sooner if you choose, and deleting your account deletes everything in it. When you use the assistant, your question and the details of matching alerts go to Claude, an AI service run by Anthropic. Photos and video never do.
 - **Themes:** dark, light, sunset and high contrast.
 
-Phases 1 to 9 of 10 are complete, and speed measurements come last. The full plan is in [CLAUDE.md](CLAUDE.md#phases).
+All ten phases are complete. The plan is in [CLAUDE.md](CLAUDE.md#phases).
 
 ## How well it works
 
@@ -28,7 +30,7 @@ Twelve clips, 37 minutes in all, were played through the app's own detection, tr
 | 6 frames a second | 36 | 32 | 4 | 1 | 97.0% | 88.9% | 1.6 | 0.2 s |
 | 3 frames a second | 36 | 30 | 6 | 1 | 96.8% | 83.3% | 1.6 | 0.6 s |
 
-Precision is the share of alerts that were right, and recall is the share of incidents that were reported. The app handles about 3 to 9 frames a second, depending on the computer. The delay is counted from the moment the zone's time limit was reached.
+Precision is the share of alerts that were right, and recall is the share of incidents that were reported. The app handles about 3 to 12 frames a second on the laptop in [How fast it is](#how-fast-it-is). The delay is counted from the moment the zone's time limit was reached.
 
 Nine of the 36 incidents were crowds. Eight were reported at both speeds, with no false crowd alerts.
 
@@ -41,6 +43,25 @@ What went wrong:
 How far to trust these numbers: 36 incidents is a small sample, so expect different results from another camera, and one false alarm is too few for a reliable hourly rate. Nine more incidents were left out because they were too close to the time limit to call. The expected incidents were labelled by an AI assistant (Claude) from frames of the clips, before the app was run on each one, and no person has checked them. They are in `evaluation/labels.json`. The clips ran on a computer's processor with the same model file as the site; graphics cards can differ slightly.
 
 To repeat the measurement, which takes about 15 minutes, run `npm install` in `client/` and `evaluation/`, then `npm run evaluate` in `evaluation/`.
+
+## How fast it is
+
+The app uses the graphics card through WebGPU, and falls back to the processor through WASM. On the laptop tested, WebGPU was about 2.6 to 2.8 times faster.
+
+| Typical time per frame | WebGPU | WASM, 4 threads |
+|---|---|---|
+| Read the frame | 4 ms | 3 ms |
+| Prepare it (OpenCV) | 12 ms | 8 ms |
+| Find people (YOLO11n) | 63 ms | 203 ms |
+| Read the boxes | 3 ms | 3 ms |
+| Follow people (ByteTrack) | 0.1 ms | 0.1 ms |
+| Check the zones | 0.1 ms | under 0.1 ms |
+| **Whole frame** | **82 ms** | **215 ms** |
+| **Frames a second** | **12.2** | **4.6** |
+
+Both found the same number of people and raised the same number of alerts. The table shows medians of 100 frames for each backend. A second run, on a busier computer, was slower: 103 ms and 291 ms a frame, or 9.7 and 3.4 frames a second.
+
+This is one laptop (Intel Core i5-1335U with its built-in Iris Xe graphics, Windows 11, Chrome 159, plugged in, other programs open), so other computers will differ. The frames came from the demo video at 960×540. Showing the video at the same time, as the app does, can slow it further. To run the test on your own computer, run `npm run dev` in `client/` and open `http://localhost:5173/benchmark/`. If the page reloads itself the first time, press Start again.
 
 ## Limits
 
@@ -92,4 +113,4 @@ Use a different database for development than for the live site. Migrations are 
 
 ## Licence
 
-[AGPL-3.0](LICENSE). The YOLO11n model and the test images come from [Ultralytics](https://github.com/ultralytics/ultralytics), under the same licence. The demo video and the six short evaluation clips come from [Intel's sample videos](https://github.com/intel-iot-devkit/sample-videos), and the long ones from the [MEVA dataset](https://mevadata.org), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were made smaller, and the home page shows two parts cut from the demo video. Nothing else was changed. The home page's heading font is [Archivo](https://github.com/Omnibus-Type/Archivo), under the SIL Open Font Licence. `evaluation/labels.json` names the source of each clip.
+[AGPL-3.0](LICENSE). The YOLO11n model and the test images come from [Ultralytics](https://github.com/ultralytics/ultralytics), under the same licence. The demo video and the six short evaluation clips come from [Intel's sample videos](https://github.com/intel-iot-devkit/sample-videos), and the long ones from the [MEVA dataset](https://mevadata.org), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were made smaller, and the home page and `docs/demo-video.mp4` show parts of them. Nothing else was changed. The home page's heading font is [Archivo](https://github.com/Omnibus-Type/Archivo), under the SIL Open Font Licence. `evaluation/labels.json` names the source of each clip.
