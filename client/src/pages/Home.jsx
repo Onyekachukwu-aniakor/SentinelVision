@@ -4,6 +4,7 @@ import AccountMenu from "../components/AccountMenu.jsx";
 import DetectionVideo from "../components/DetectionVideo.jsx";
 import NavMenu from "../components/NavMenu.jsx";
 import ThemeSwitcher from "../components/ThemeSwitcher.jsx";
+import VideoCredit from "../components/VideoCredit.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useTheme } from "../context/ThemeContext.jsx";
 
@@ -152,6 +153,7 @@ function HowItWorks() {
             <p aria-live="polite" className="mt-3 text-sm text-content-muted">
               {STEPS[step].note}
             </p>
+            <VideoCredit changed="cut and made smaller" />
           </div>
           <ol className="border-b border-edge">
             {STEPS.map(({ name, text }, i) => (
@@ -265,6 +267,7 @@ export default function Home() {
               <figcaption className="mt-3 text-sm text-content-muted">
                 Recorded video, shown with the app&apos;s own detections. In the demo, detection
                 runs live on your computer.
+                <VideoCredit changed="cut and made smaller" />
               </figcaption>
             </figure>
           </div>

@@ -94,7 +94,7 @@ Real Time Computer Vision/
 │   │   │                CameraPicker.jsx  PageHeader.jsx  SelectField.jsx  BarChart.jsx
 │   │   │                AccountPage.jsx  AccountForm.jsx  AccountMenu.jsx  EmailNotice.jsx
 │   │   │                SignOutButton.jsx  RecordingReview.jsx  RecordingPlayer.jsx
-│   │   │                ReplayView.jsx  NavMenu.jsx
+│   │   │                ReplayView.jsx  NavMenu.jsx  VideoCredit.jsx
 │   │   ├── context/     AuthContext.jsx  ThemeContext.jsx
 │   │   ├── hooks/       useMonitorData.js  useCameraOptions.js  useVisionWorker.js
 │   │   │                useRecorder.js  useReplay.js
@@ -216,7 +216,7 @@ This project is inside OneDrive. Exclude `node_modules` from sync if installs ar
 - **Cameras:** a saved camera is a name with its own zones. Which video device shows it is remembered only in the browser, because device IDs differ between computers. Without a remembered device, ask for the back camera; computers ignore that. Phones report `facingMode`, and only then is there a button to switch between front and back. Ask for a device with `exact`: with `ideal`, Chrome may open another one.
 - **Recordings:** `useRecorder.js` records the stream for up to 2 minutes. The result waits in `pendingRecording.js`, outside the page, so it is still there after signing in. Nothing is uploaded before Save. `/recordings` plays a saved one through detection; those alerts are never saved or emailed, because they did not happen now.
 - **Camera notice:** shown once per browser, before the first request for the camera.
-- **Demo:** `demo.mp4` waits for the model, then plays once at normal speed. It uses `useMonitorData` without a user, so nothing is saved, even for someone who is signed in. It shares `useReplay.js` and `ReplayView.jsx` with the recordings. The page must credit the video, which is CC BY 4.0.
+- **Demo:** `demo.mp4` waits for the model, then plays once at normal speed. It uses `useMonitorData` without a user, so nothing is saved, even for someone who is signed in. It shares `useReplay.js` and `ReplayView.jsx` with the recordings. Every page that shows the video must credit it (`VideoCredit.jsx`), because it is CC BY 4.0.
 - **Home:** its two clips are cut from `demo.mp4` (11.5 to 31.5 s, and 57.5 to 75.5 s) and play with detections saved from the app's own code in `homeDetections.json`, so the page does not download the model. If detection or the demo zones change, save them again and correct the times in `DetectionVideo.jsx`. It follows the theme, with Archivo for headings only. Its pictures of the app exist once per theme (`home-demo-dark.jpg` and so on), so take all four again when those pages change, and add them when a theme is added.
 - **History and Analytics** keep their filters in the address. Older incidents are loaded with `before` and `beforeId`, the last incident on the page, not with page numbers, so new incidents do not shift the list. `GET /api/incidents/summary` counts days and hours in the time zone the browser sends.
 - **Charts** use `BarChart.jsx`, with the `series-1` to `series-3` tokens in that order. Each incident type keeps its colour, and every chart has a table for people who cannot read it by colour.

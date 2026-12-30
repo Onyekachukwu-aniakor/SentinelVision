@@ -102,6 +102,12 @@ it("waits for a click when the browser blocks a clip from starting", async () =>
   expect(screen.getAllByRole("button", { name: "Play the video" })).toHaveLength(1);
 });
 
+it("credits the video beside both clips, as its licence asks", () => {
+  open();
+  expect(screen.getAllByRole("link", { name: /Intel/ })).toHaveLength(2);
+  expect(screen.getAllByRole("link", { name: "CC BY 4.0" })).toHaveLength(2);
+});
+
 it("draws more with each step", () => {
   open();
   const person = () => screen.getAllByTestId("person")[1].textContent;

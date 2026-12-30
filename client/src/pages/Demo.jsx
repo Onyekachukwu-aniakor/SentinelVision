@@ -4,6 +4,7 @@ import ErrorState from "../components/ErrorState.jsx";
 import ModelStatus from "../components/ModelStatus.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import ReplayView from "../components/ReplayView.jsx";
+import VideoCredit from "../components/VideoCredit.jsx";
 import { useMonitorData } from "../hooks/useMonitorData.js";
 import { useReplay } from "../hooks/useReplay.js";
 import { DEMO_ZONES } from "../utils/demoZones.js";
@@ -54,27 +55,7 @@ export default function Demo() {
         label="Demo video: people in safety vests walk through a warehouse"
         onError={() => setVideoFailed(true)}
       >
-        <p className="text-sm text-content-muted">
-          Video:{" "}
-          <a
-            href="https://github.com/intel-iot-devkit/sample-videos"
-            target="_blank"
-            rel="noreferrer"
-            className={linkStyle}
-          >
-            Intel IoT DevKit sample videos
-          </a>
-          , made smaller, under{" "}
-          <a
-            href="https://creativecommons.org/licenses/by/4.0/"
-            target="_blank"
-            rel="noreferrer"
-            className={linkStyle}
-          >
-            CC BY 4.0
-          </a>
-          .
-        </p>
+        <VideoCredit changed="made smaller" />
       </ReplayView>
     </main>
   );
