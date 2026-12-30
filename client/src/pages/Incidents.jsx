@@ -8,7 +8,12 @@ import SelectField from "../components/SelectField.jsx";
 import { useCameraOptions } from "../hooks/useCameraOptions.js";
 
 const PAGE_SIZE = 24;
-const TYPES = { "": "All types", intrusion: "Intrusion", loitering: "Loitering" };
+const TYPES = {
+  "": "All types",
+  intrusion: "Intrusion",
+  loitering: "Loitering",
+  crowding: "Too many people",
+};
 const SEVERITIES = { "": "All severities", low: "Low", medium: "Medium", high: "High" };
 
 // Midnight at the start of a day such as 2026-12-29, where the user is.

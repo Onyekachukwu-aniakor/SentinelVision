@@ -1,4 +1,8 @@
-const TITLES = { intrusion: "Intrusion", loitering: "Loitering", no_helmet: "No helmet" };
+const TITLES = {
+  intrusion: "Intrusion",
+  loitering: "Loitering",
+  crowding: "Too many people",
+};
 const STATES = { waiting: "Waiting to be saved", refused: "Could not be saved" };
 
 const buttonStyle = "cursor-pointer text-sm text-content-muted underline hover:text-content";
@@ -17,8 +21,10 @@ export default function IncidentCard({ incident, onDismiss, onDelete, onDeletePh
         {TITLES[type]}
         {zoneName ? ` in ${zoneName}` : ""}
       </p>
-      <p className="text-sm text-content-muted">
-        Person #{trackId}, {severity} severity,{" "}
+      <p className="text-sm text-content-muted first-letter:uppercase">
+        {/* A crowd is not about one person. */}
+        {type !== "crowding" && `Person #${trackId}, `}
+        {severity} severity,{" "}
         <time dateTime={occurredAt}>{new Date(occurredAt).toLocaleString()}</time>
         {cameraName && `, ${cameraName}`}
       </p>

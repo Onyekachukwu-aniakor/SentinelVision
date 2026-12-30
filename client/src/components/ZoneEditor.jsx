@@ -1,7 +1,9 @@
 const TYPES = {
   restricted: { label: "Restricted", rule: "nobody should be here", thresholdSeconds: 3 },
   monitored: { label: "Monitored", rule: "nobody should stay long", thresholdSeconds: 60 },
+  crowd: { label: "Crowd limit", rule: "not too many people", thresholdSeconds: 10 },
 };
+const MAX_PEOPLE = 5;
 const WHOLE_VIEW = [
   { x: 0, y: 0 },
   { x: 1, y: 0 },
@@ -18,7 +20,12 @@ function ZoneForm({ draft, saving, onChange, onSave, onCancel }) {
 
   function submit(event) {
     event.preventDefault();
-    onSave({ ...draft, name: draft.name.trim(), thresholdSeconds: Number(draft.thresholdSeconds) });
+    onSave({
+      ...draft,
+      name: draft.name.trim(),
+      thresholdSeconds: Number(draft.thresholdSeconds),
+      maxPeople: draft.type === "crowd" ? Number(draft.maxPeople) : null,
+    });
   }
 
   return (
@@ -65,7 +72,11 @@ function ZoneForm({ draft, saving, onChange, onSave, onCancel }) {
         <select
           value={draft.type}
           onChange={({ target }) =>
-            change({ type: target.value, thresholdSeconds: TYPES[target.value].thresholdSeconds })
+            change({
+              type: target.value,
+              thresholdSeconds: TYPES[target.value].thresholdSeconds,
+              maxPeople: draft.maxPeople ?? MAX_PEOPLE,
+            })
           }
           className={fieldStyle}
         >
@@ -76,6 +87,21 @@ function ZoneForm({ draft, saving, onChange, onSave, onCancel }) {
           ))}
         </select>
       </label>
+      {draft.type === "crowd" && (
+        <label>
+          Most people allowed
+          <input
+            type="number"
+            required
+            min="1"
+            max="50"
+            step="1"
+            value={draft.maxPeople}
+            onChange={(event) => change({ maxPeople: event.target.value })}
+            className={fieldStyle}
+          />
+        </label>
+      )}
       <label>
         Alert after (seconds)
         <input
@@ -172,7 +198,9 @@ export default function ZoneEditor({
               <div className="min-w-0">
                 <p className="font-medium wrap-break-word">{zone.name}</p>
                 <p className="text-sm text-content-muted">
-                  {TYPES[zone.type].label}, {zone.thresholdSeconds} s, {zone.severity}
+                  {TYPES[zone.type].label}
+                  {zone.type === "crowd" && ` ${zone.maxPeople}`}, {zone.thresholdSeconds} s,{" "}
+                  {zone.severity}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -200,7 +228,7 @@ export default function ZoneEditor({
       ) : (
         <p className="mt-3 text-sm text-content-muted">
           {canDraw
-            ? "Add a zone to be alerted when someone enters it or stays too long."
+            ? "Add a zone to be alerted when someone enters it, stays too long, or it gets too crowded."
             : "Start the camera to draw a zone."}
         </p>
       )}

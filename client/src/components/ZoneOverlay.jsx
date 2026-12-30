@@ -1,4 +1,9 @@
 const SNAP = 0.03;
+const COLOURS = {
+  restricted: "fill-danger stroke-danger",
+  monitored: "fill-success stroke-success",
+  crowd: "fill-accent stroke-accent",
+};
 
 // Corners near the edge snap to it. Someone close to the camera has a box that ends at the
 // bottom of the picture, so a zone that stops just short of it would miss them.
@@ -16,7 +21,7 @@ function Shape({ points, type, open }) {
       vectorEffect="non-scaling-stroke"
       strokeWidth="2"
       fillOpacity="0.15"
-      className={type === "restricted" ? "fill-danger stroke-danger" : "fill-success stroke-success"}
+      className={COLOURS[type]}
     />
   );
 }

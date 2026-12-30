@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { incidentType, severity } from "../models/schema.js";
+import { incidentTypes, severity } from "../models/schema.js";
 
 export const incidentSchema = z.object({
   clientId: z.uuid(),
   cameraId: z.uuid(),
   zoneId: z.uuid().nullable().default(null),
-  type: z.enum(incidentType.enumValues),
+  type: z.enum(incidentTypes),
   severity: z.enum(severity.enumValues),
   trackId: z.number().int().positive().max(2_147_483_647),
   occurredAt: z.iso.datetime().transform((value) => new Date(value)),
@@ -24,7 +24,7 @@ export const incidentListSchema = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(50),
     cameraId: z.uuid().optional(),
-    type: z.enum(incidentType.enumValues).optional(),
+    type: z.enum(incidentTypes).optional(),
     severity: z.enum(severity.enumValues).optional(),
     from: moment.optional(),
     to: moment.optional(),

@@ -190,108 +190,63 @@ describe("setZones", () => {
   });
 });
 
-describe("no helmet", () => {
-  // A head at the top of the person standing at x.
-  const head = (className, x, score = 0.8, y = 200) => ({
-    className,
-    score,
-    x1: x - 15,
-    y1: y,
-    x2: x + 15,
-    y2: y + 35,
+describe("crowding", () => {
+  const crowd = zone({ type: "crowd", maxPeople: 2, thresholdSeconds: 10 });
+  const people = (count, firstId = 1) =>
+    Array.from({ length: count }, (_, i) => person(firstId + i, IN + i * 60));
+  const times = (scene, seconds, zones = [crowd]) => run(scene, { seconds, zones }).map(([s]) => s);
+
+  it("fires once, when there have been too many people for long enough", () => {
+    const found = run((s) => people(s < 2 ? 2 : 3), { seconds: 120, zones: [crowd] });
+    expect(found).toEqual([[12, 3, "door"]]);
   });
-  const bare = (x, score) => head("no_helmet", x, score);
-  const helmet = (x, score) => head("helmet", x, score);
 
-  // scene(seconds) returns [tracks, heads]. Returns [seconds, trackId] per incident.
-  function watch(scene, seconds, on = true) {
+  it("allows as many people as the limit, and does not count anyone outside", () => {
+    expect(times(() => [...people(2), person(8, OUT), person(9, OUT + 60)], 60)).toEqual([]);
+  });
+
+  it("describes the incident", () => {
     const rules = createIncidentRules({ cv });
-    rules.setHelmetRule(on);
-    const found = [];
-    for (let i = 0; i <= seconds * FPS; i++) {
-      const [tracks, heads] = scene(i / FPS);
-      for (const { trackId } of rules.update(tracks, frame, (i * 1000) / FPS, heads)) {
-        found.push([i / FPS, trackId]);
-      }
-    }
-    return found;
-  }
-
-  it("fires once after 3 seconds, anywhere in the frame, with no zone", () => {
-    expect(watch(() => [[person(1, OUT)], [bare(OUT)]], 60)).toEqual([[3, 1]]);
-
-    const rules = createIncidentRules({ cv });
-    rules.setHelmetRule(true);
-    rules.update([person(4, IN)], frame, 0, [bare(IN)]);
-    expect(rules.update([person(4, IN)], frame, 3000, [bare(IN)])).toEqual([
+    rules.setZones([crowd]);
+    for (let ms = 0; ms < 10_000; ms += 500) rules.update(people(3), frame, ms);
+    expect(rules.update(people(3), frame, 10_000)).toEqual([
       {
-        type: "no_helmet",
-        zoneId: null,
-        zoneName: null,
+        type: "crowding",
+        zoneId: "door",
+        zoneName: "Door",
         severity: "high",
-        trackId: 4,
-        timestamp: 3000,
+        trackId: 3,
+        timestamp: 10_000,
       },
     ]);
   });
 
-  it("is off until it is turned on, and starts again when turned back on", () => {
-    expect(watch(() => [[person(1, IN)], [bare(IN)]], 10, false)).toEqual([]);
-
-    const rules = createIncidentRules({ cv });
-    const stand = (ms) => rules.update([person(1, IN)], frame, ms, [bare(IN)]);
-    rules.setHelmetRule(true);
-    stand(0);
-    stand(2000);
-    rules.setHelmetRule(true);
-    rules.setHelmetRule(false);
-    rules.setHelmetRule(true);
-    expect(stand(3000)).toEqual([]);
-    expect(stand(6000)).toHaveLength(1);
+  it("ignores a short crowd, but not someone who is briefly undetected", () => {
+    expect(times((s) => people(s < 9 ? 3 : 2), 60)).toEqual([]);
+    expect(times((s) => people(s > 4 && s < 6.5 ? 2 : 3), 60)).toEqual([10]);
+    const [first] = times((s) => people(s > 4 && s < 8 ? 2 : 3), 60);
+    expect(first).toBe(18);
   });
 
-  it("ignores helmets, hidden heads, weak boxes and heads that belong to nobody", () => {
-    const heads = [[helmet(IN)], [], [bare(IN, 0.3)], [bare(OUT)], [head("no_helmet", IN, 0.8, 350)]];
-    for (const seen of heads) expect(watch(() => [[person(1, IN)], seen], 10)).toEqual([]);
+  it("does not count someone twice when their ID changes", () => {
+    // Two people, one of them with a new ID every second.
+    expect(times((s) => [person(1, IN), person(2 + Math.floor(s), IN + 60)], 60)).toEqual([]);
   });
 
-  it("does not count time with a helmet on", () => {
-    const scene = (s) => [[person(1, IN)], [s > 1 && s < 3 ? helmet(IN) : bare(IN)]];
-    const [[seconds]] = watch(scene, 10);
-    expect(seconds).toBeGreaterThanOrEqual(5);
-    expect(watch((s) => [[person(1, IN)], [s < 2.5 ? bare(IN) : helmet(IN)]], 20)).toEqual([]);
+  it("reports again only after the zone has been clear for 10 seconds", () => {
+    // It takes another 10 seconds for a new crowd to count, so use a short limit here.
+    const quick = [zone({ type: "crowd", maxPeople: 2, thresholdSeconds: 1 })];
+    expect(times((s) => people(s > 5 && s < 10 ? 2 : 3), 30, quick)).toEqual([1]);
+    expect(times((s) => people(s > 5 && s < 16 ? 2 : 3), 30, quick)).toEqual([1, 17]);
   });
 
-  it("believes the surer box when a head has both", () => {
-    expect(watch(() => [[person(1, IN)], [bare(IN, 0.5), helmet(IN, 0.9)]], 10)).toEqual([]);
-    expect(watch(() => [[person(1, IN)], [bare(IN, 0.9), helmet(IN, 0.5)]], 10)).toHaveLength(1);
-  });
-
-  it("picks the right person when two overlap", () => {
-    const people = [person(1, IN), person(2, IN + 30)];
-    expect(watch(() => [people, [helmet(IN), bare(IN + 30)]], 10)).toEqual([[3, 2]]);
-    expect(watch(() => [people, [bare(IN), helmet(IN + 30)]], 10)).toEqual([[3, 1]]);
-  });
-
-  it("survives a head that is missed now and then, but not one that stays hidden", () => {
-    const flicker = (s) => [[person(1, IN)], (s * FPS) % 3 ? [] : [bare(IN)]];
-    expect(watch(flicker, 60)).toEqual([[3, 1]]);
-    const away = (s) => [[person(1, IN)], s > 2 && s < 6 ? [] : [bare(IN)]];
-    expect(watch(away, 12)).toEqual([[9, 1]]);
-  });
-
-  it("carries the timer over to a new ID, even if its head is hidden at first", () => {
-    const scene = (s) => [[person(s < 2 ? 1 : 2, IN)], s >= 2 && s < 2.5 ? [] : [bare(IN)]];
-    expect(watch(scene, 60)).toEqual([[3, 2]]);
-  });
-
-  it("works beside zones without changing them", () => {
-    const rules = createIncidentRules({ cv });
-    rules.setZones([zone()]);
-    rules.setHelmetRule(true);
-    rules.update([person(1, IN)], frame, 0, [bare(IN)]);
-    const types = rules.update([person(1, IN)], frame, 3000, [bare(IN)]).map(({ type }) => type);
-    expect(types).toEqual(["intrusion", "no_helmet"]);
+  it("works beside the other zones", () => {
+    const zones = [zone({ id: "restricted" }), { ...crowd, id: "crowd" }];
+    const found = run(() => people(3), { seconds: 30, zones }).map(([s, , id]) => [s, id]);
+    expect(found).toEqual([
+      [3, "restricted"],
+      [10, "crowd"],
+    ]);
   });
 });
 

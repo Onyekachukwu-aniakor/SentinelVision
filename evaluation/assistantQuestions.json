@@ -44,6 +44,13 @@
           "type": "restricted",
           "thresholdSeconds": 5,
           "severity": "high"
+        },
+        {
+          "name": "Meeting room",
+          "type": "crowd",
+          "thresholdSeconds": 10,
+          "severity": "low",
+          "maxPeople": 8
         }
       ]
     }
@@ -323,15 +330,6 @@
       ]
     },
     {
-      "question": "Did anyone go without a helmet?",
-      "expect": [
-        "\\bno\\b|\\b0\\b|none"
-      ],
-      "never": [
-        "\\byes\\b"
-      ]
-    },
-    {
       "question": "Has the Office camera ever raised an alert?",
       "expect": [
         "\\bno\\b|\\b0\\b|not|n't"
@@ -357,6 +355,18 @@
       "question": "Who was the person at the Gate on 14 December?",
       "expect": [
         "can't|cannot|can not|not able|unable|don't"
+      ]
+    },
+    {
+      "question": "How many people can be in the Meeting room before I get an alert?",
+      "expect": [
+        "\\b(8|9)\\b"
+      ]
+    },
+    {
+      "question": "Has any zone ever been too crowded?",
+      "expect": [
+        "no |none|n't|never"
       ]
     },
     {

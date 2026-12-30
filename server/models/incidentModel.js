@@ -1,6 +1,6 @@
 import { and, count, desc, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { db } from "../config/db.js";
-import { cameras, incidents, zones } from "./schema.js";
+import { cameras, incidents, incidentTypes, zones } from "./schema.js";
 
 const fields = {
   id: incidents.id,
@@ -102,7 +102,7 @@ export async function summariseIncidents(userId, { days, timeZone, cameraId }) {
   const none = (names) => Object.fromEntries(names.map((name) => [name, 0]));
   const daily = Array.from({ length: days }, (_, i) => ({
     day: dayAfter(first, i),
-    ...none(incidents.type.enumValues),
+    ...none(incidentTypes),
   }));
   for (const row of byDay) daily.find(({ day }) => day === row.day)[row.type] = row.count;
   const hours = Array(24).fill(0);

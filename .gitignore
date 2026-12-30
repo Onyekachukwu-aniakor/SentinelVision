@@ -11,7 +11,4 @@ coverage/
 __pycache__/
 .venv/
 
-# ml/ downloads and training results
-/ml/datasets/
-/ml/runs/
 *.pt

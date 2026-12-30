@@ -1,4 +1,4 @@
-// Incident rules: turn tracked people into intrusion, loitering and no-helmet incidents.
+// Incident rules: turn tracked people into intrusion, loitering and crowding incidents.
 // OpenCV and the timestamps are passed in, so the same code runs in the browser and in Node.
 
 const INCIDENT_TYPES = { restricted: "intrusion", monitored: "loitering" };
@@ -6,52 +6,19 @@ const INCIDENT_TYPES = { restricted: "intrusion", monitored: "loitering" };
 // A person's position is where they stand: the bottom centre of their box.
 const position = ({ x1, x2, y2 }) => ({ x: (x1 + x2) / 2, y: y2 });
 
-// The helmet rule covers the whole frame, so it has no zone.
-const HELMET_RULE = { id: null, name: null, thresholdSeconds: 3, severity: "high" };
-// The detector also returns weak boxes, for ByteTrack. They are not enough to accuse someone.
-const HEAD_SCORE = 0.4;
-
-// Gives each head to one person, the surest heads first. Returns "helmet" or "no_helmet" by
-// track ID. Someone whose head cannot be seen is left out.
-function matchHeads(tracks, detections) {
-  const heads = detections
-    .filter(({ className, score }) => /^(no_)?helmet$/.test(className) && score >= HEAD_SCORE)
-    .sort((a, b) => b.score - a.score);
-
-  const matches = new Map();
-  for (const head of heads) {
-    const x = (head.x1 + head.x2) / 2;
-    const y = (head.y1 + head.y2) / 2;
-    let nearest = null;
-    let shortest = Infinity;
-    for (const { trackId, x1, y1, x2, y2 } of tracks) {
-      const inside = x >= x1 && x <= x2 && y >= y1 && y <= y2;
-      // A head starts in the upper half of its own person.
-      if (!inside || head.y1 > (y1 + y2) / 2 || matches.has(trackId)) continue;
-      const distance = Math.hypot(x - (x1 + x2) / 2, head.y1 - y1);
-      if (distance >= shortest) continue;
-      nearest = trackId;
-      shortest = distance;
-    }
-    if (nearest !== null) matches.set(nearest, head.className);
-  }
-  return matches;
-}
-
 /**
  * setZones(zones) takes { id, name, type, points, thresholdSeconds, severity } objects,
- * with points as 0-1 fractions of the frame.
- * setHelmetRule(on) turns the no-helmet rule on or off. It starts off.
- * update(tracks, { width, height }, timestamp, detections) returns the incidents that start in
- * this frame. Only the helmet rule needs the detections, for their helmets and bare heads.
+ * with points as 0-1 fractions of the frame. Crowd zones also have maxPeople.
+ * update(tracks, { width, height }, timestamp) returns the incidents that start in this frame.
  *
  * graceMs: how long someone can go undetected, or step out, before their visit ends. It is
  * longer than ByteTrack remembers a lost person, so a visit never ends before its track.
  * cooldownMs: how long a zone must be clear of people already reported before it reports again.
+ * For a crowd zone, both are about the crowd: how long the count can drop to the limit or below
+ * before the crowd ends, and how long it must stay there before another one is reported.
  */
 export function createIncidentRules({ cv, graceMs = 3000, cooldownMs = 10_000 }) {
   let areas = [];
-  let helmetArea = null;
   let highestId = 0;
 
   function setZones(zones) {
@@ -68,15 +35,12 @@ export function createIncidentRules({ cv, graceMs = 3000, cooldownMs = 10_000 })
         polygon: cv.matFromArray(zone.points.length, 1, cv.CV_32FC2, corners),
         visits: new Map(),
         quietUntil: -Infinity,
+        crowdedSince: null,
+        lastCrowded: -Infinity,
       };
     });
     // OpenCV memory is not garbage collected.
     for (const area of previous) if (!areas.includes(area)) area.polygon.delete();
-  }
-
-  function setHelmetRule(on) {
-    if (on === Boolean(helmetArea)) return;
-    helmetArea = on ? { zone: HELMET_RULE, visits: new Map(), quietUntil: -Infinity } : null;
   }
 
   // ByteTrack can give someone a new ID. A brand-new ID that appears where another one just
@@ -93,48 +57,62 @@ export function createIncidentRules({ cv, graceMs = 3000, cooldownMs = 10_000 })
     return null;
   }
 
-  // True or false, or null when it cannot be seen. For the helmet rule, "inside" is bareheaded.
-  function isInside({ polygon }, track, spot, { width, height }, heads) {
-    if (!polygon) {
-      const head = heads.get(track.trackId);
-      return head ? head === "no_helmet" : null;
-    }
+  function isInside({ polygon }, spot, { width, height }) {
     const point = new cv.Point(spot.x / width, spot.y / height);
     // Negative means outside. Zero is on the edge, which counts as inside.
     return cv.pointPolygonTest(polygon, point, false) >= 0;
   }
 
-  function update(tracks, frame, timestamp, detections = []) {
+  // Counts only the people in this frame. Adding the ones just lost would count someone twice
+  // whenever their ID changes, which is common in a crowd.
+  function findCrowd(area, tracks, frame, timestamp) {
+    const { zone } = area;
+    const inside = tracks.filter((track) => isInside(area, position(track), frame));
+    if (inside.length <= zone.maxPeople) return null;
+
+    if (timestamp - area.lastCrowded > graceMs) area.crowdedSince = timestamp;
+    area.lastCrowded = timestamp;
+    if (timestamp - area.crowdedSince < zone.thresholdSeconds * 1000) return null;
+
+    const reported = timestamp < area.quietUntil;
+    area.quietUntil = timestamp + cooldownMs;
+    if (reported) return null;
+    return {
+      type: "crowding",
+      zoneId: zone.id,
+      zoneName: zone.name,
+      severity: zone.severity,
+      // Every incident needs a person. This is the last one to arrive.
+      trackId: Math.max(...inside.map((track) => track.trackId)),
+      timestamp,
+    };
+  }
+
+  function update(tracks, frame, timestamp) {
     const visibleIds = new Set(tracks.map((track) => track.trackId));
-    const heads = helmetArea ? matchHeads(tracks, detections) : null;
     const incidents = [];
 
-    for (const area of helmetArea ? [...areas, helmetArea] : areas) {
+    for (const area of areas) {
       const { zone, visits } = area;
+      if (zone.type === "crowd") {
+        const crowd = findCrowd(area, tracks, frame, timestamp);
+        if (crowd) incidents.push(crowd);
+        continue;
+      }
       for (const [id, visit] of visits) {
         if (timestamp - visit.lastInside > graceMs) visits.delete(id);
       }
 
       for (const track of tracks) {
         const spot = position(track);
-        const inside = isInside(area, track, spot, frame, heads);
         let visit = visits.get(track.trackId);
 
-        if (inside === false) {
+        if (!isInside(area, spot, frame)) {
           if (visit) visit.outside = true;
           continue;
         }
 
-        visit ??= takeOver(visits, track, spot, visibleIds);
-        if (inside === null) {
-          // Keep the visit with this person, but let it run out if their head stays hidden.
-          if (visit) {
-            visit.spot = spot;
-            visits.set(track.trackId, visit);
-          }
-          continue;
-        }
-        visit ??= {
+        visit ??= takeOver(visits, track, spot, visibleIds) ?? {
           insideMs: 0,
           lastInside: timestamp,
           outside: false,
@@ -151,7 +129,7 @@ export function createIncidentRules({ cv, graceMs = 3000, cooldownMs = 10_000 })
 
         if (!visit.reported && timestamp >= area.quietUntil) {
           incidents.push({
-            type: area === helmetArea ? "no_helmet" : INCIDENT_TYPES[zone.type],
+            type: INCIDENT_TYPES[zone.type],
             zoneId: zone.id,
             zoneName: zone.name,
             severity: zone.severity,
@@ -169,5 +147,5 @@ export function createIncidentRules({ cv, graceMs = 3000, cooldownMs = 10_000 })
     return incidents;
   }
 
-  return { setZones, setHelmetRule, update };
+  return { setZones, update };
 }

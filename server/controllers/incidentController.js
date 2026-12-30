@@ -12,7 +12,11 @@ import { findCamera } from "../models/cameraModel.js";
 import * as incidentModel from "../models/incidentModel.js";
 import { findZone } from "../models/zoneModel.js";
 
-const TITLES = { intrusion: "Intrusion", loitering: "Loitering", no_helmet: "No helmet" };
+const TITLES = {
+  intrusion: "Intrusion",
+  loitering: "Loitering",
+  crowding: "Too many people",
+};
 
 const notFound = (res, what) => res.status(404).json({ message: `${what} not found` });
 

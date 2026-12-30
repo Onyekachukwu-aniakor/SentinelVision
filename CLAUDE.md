@@ -4,16 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**SentinelVision: Real-Time Incident Detection and Monitoring Platform.** Detects and tracks people in a webcam or video file, and raises an incident when a rule is broken (zone intrusion, loitering, no helmet).
+**SentinelVision: Real-Time Incident Detection and Monitoring Platform.** Detects and tracks people in a webcam or video file, and raises an incident when a rule is broken (zone intrusion, loitering, too many people).
 
-**Status: phases 1-7 done.** Both apps are deployed and connected to Neon, and the Monitor page detects people from the webcam, gives each one a lasting ID, and raises on-screen alerts for the zones the user draws. Signed-in users have their zones and incidents saved, with a photo of each incident. They confirm their email, can reset their password, and can delete their account. They can have several cameras, each with its own zones, look through past incidents on the History page (`/incidents`), and see totals and charts on the Analytics page. Visitors can use the monitor without an account, and a refresh clears their zones and alerts. The Demo page (`/demo`) runs the same detection on a recorded video, with no account or camera. Anything below that belongs to a later phase is the agreed design, not existing code. Tick phases off as they are finished, and correct this file when the code differs from it.
+**Status: phases 1-9 done.** Both apps are deployed and connected to Neon, and the Monitor page detects people from the webcam, gives each one a lasting ID, and raises on-screen alerts for the zones the user draws. Signed-in users have their zones and incidents saved, with a photo of each incident. They confirm their email, can reset their password, and can delete their account. They can have several cameras, each with its own zones, look through past incidents on the History page (`/incidents`), and see totals and charts on the Analytics page. Visitors can use the monitor without an account, and a refresh clears their zones and alerts. The Assistant page (`/assistant`) answers questions about their alerts. The Demo page (`/demo`) runs the same detection on a recorded video, with no account or camera. Anything below that belongs to a later phase is the agreed design, not existing code. Tick phases off as they are finished, and correct this file when the code differs from it.
 
 ## Fixed decisions
 
-- **JavaScript (ES modules) everywhere except phase 8**, which is Python in `ml/`. No TypeScript. One small exception: `client/tests/fixtures/generate.py` exports `yolo11n.onnx` and saves the Python results that `detector.test.js` and `byteTrack.test.js` compare against.
+- **JavaScript (ES modules) everywhere.** No TypeScript. One small exception, in Python: `client/tests/fixtures/generate.py` exports `yolo11n.onnx` and saves the Python results that `detector.test.js` and `byteTrack.test.js` compare against.
 - **MVC with flat folders.** `server/controllers/` is one folder holding every controller file. `models/`, `routes/`, `middleware/`, `config/`, `validators/` and `utils/` sit beside it, directly under `server/`. No subfolders inside them and no wrapper folder (such as `src/`) around them. React is the View.
 - **Vision runs in the browser, never in Express.** Vercel Functions are short-lived and have no GPU.
-- **Python never runs in the live app.** `ml/` produces an ONNX model and a labels file that the client loads.
+- **Python never runs in the live app.** The client loads an ONNX model and a labels file.
 - **Client:** React, Vite, Tailwind CSS v4, React Router, Axios, Context API, ONNX Runtime Web, OpenCV.js.
 - **Server:** Node, Express 5, npm, Zod, Drizzle ORM, Neon serverless Postgres, JWT, Cloudinary, Upstash Redis (rate limits), Resend (email), Sentry.
 - **Hosting:** two Vercel projects from one repo, with root directories `client` and `server`.
@@ -21,10 +21,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## System diagram
 
 ```
- ┌──────────── ML: phase 8 only (Python, PC or Colab) ────────────┐
- │  Label images → train.py → evaluate.py → export.py             │
- └───────────────────────────────┬────────────────────────────────┘
-                                 ↓ helmet.onnx + helmet.labels.json
  ┌─────────────────── CLIENT (React, Vercel) ─────────────────────┐
  │  Webcam / demo video                                           │
  │        ↓                                                       │
@@ -67,7 +63,7 @@ All four run in the browser's Web Worker, in this order, on each processed frame
 | Step | Component | File in `client/src/vision/` | What it does | Passes on | Phase |
 |---|---|---|---|---|---|
 | 1 | **OpenCV.js** | `detector.js` (frame prep), `incidentRules.js` (zone check) | Resizes and pads frames for YOLO; tests whether a point is inside a zone | Prepared frame | 2, 4 |
-| 2 | **YOLO** (through ONNX Runtime Web) | `detector.js` | Finds objects in one frame, with no memory of earlier frames | Boxes, class names, confidence scores | 2, 8 |
+| 2 | **YOLO** (through ONNX Runtime Web) | `detector.js` | Finds objects in one frame, with no memory of earlier frames | Boxes, class names, confidence scores | 2 |
 | 3 | **ByteTrack** | `byteTrack.js` | Links boxes across frames so each person keeps an ID. Matches high-confidence boxes first, then uses low-confidence ones to recover people who are partly hidden | Boxes with track IDs | 3 |
 | 4 | **Incident rules** | `incidentRules.js` | Decides whether tracked behaviour is an incident, using zone, time and cooldown | Incident events | 4, 8 |
 
@@ -77,9 +73,9 @@ Incident rules:
 |---|---|---|---|
 | Zone intrusion | A person stays inside a restricted zone | 3 seconds | 4 |
 | Loitering | A person stays inside a monitored zone for a long time | 60 seconds | 4 |
-| No helmet | A tracked person has no helmet | 3 seconds | 8 |
+| Crowding | A crowd zone holds more people than its limit | 10 seconds | 8 |
 
-Intrusion and loitering thresholds and severity are stored per zone, so users can change them.
+Thresholds, severity and the limit on people are stored per zone, so users can change them.
 
 ## Structure
 
@@ -88,7 +84,6 @@ Real Time Computer Vision/
 ├── client/
 │   ├── public/          yolo11n.onnx  yolo11n.labels.json  demo.mp4
 │   │                    home-*.mp4  home-*.jpg (clips and pictures on the home page)
-│   │                    helmet.onnx  helmet.labels.json (phase 8)
 │   ├── src/
 │   │   ├── api/         axios.js
 │   │   ├── components/  VideoCanvas.jsx  ZoneEditor.jsx  ZoneOverlay.jsx  IncidentCard.jsx
@@ -141,8 +136,6 @@ Real Time Computer Vision/
 │   ├── drizzle.config.js
 │   ├── vercel.json      cron schedule
 │   └── index.js         entry file: all app setup, see Server rules
-├── ml/                  prepare.py  train.py  export.py  evaluate.py  train.ipynb
-│                        data.yaml  requirements.txt
 ├── evaluation/          clips/  labels.json  runEvaluation.js  scoring.js  scoring.test.js
 │                        package.json  assistantQuestions.json
 ├── .github/workflows/   ci.yml
@@ -151,7 +144,7 @@ Real Time Computer Vision/
 
 ## Commands
 
-All of these work now. Training needs an NVIDIA graphics card, so run `ml/train.ipynb` in Google Colab, which does every `ml/` step.
+All of these work now.
 
 ```bash
 # In client/ or server/
@@ -178,20 +171,13 @@ npm run evaluate
 npm test                      # the scoring only
 npm run evaluate              # every clip
 npm run evaluate -- shop      # clips with "shop" in the name
-
-# In ml/ (phase 8)
-pip install -r requirements.txt
-python prepare.py     # downloads 2 GB of images
-python train.py       # carries on if it was interrupted
-python export.py      # helmet.onnx and helmet.labels.json, into client/public/
-python evaluate.py    # scores them, into results.json
 ```
 
-This project is inside OneDrive. Create the Python virtual environment outside it (for example `C:\venvs\sentinelvision`), and exclude `node_modules` from sync if installs are slow or files get locked.
+This project is inside OneDrive. Exclude `node_modules` from sync if installs are slow or files get locked.
 
 ## Vision pipeline rules
 
-- `detector.js` receives its model and labels URLs as arguments. Class numbers come from the labels file and are never hard-coded, so phase 8 can swap models.
+- `detector.js` receives its model and labels URLs as arguments. Class numbers come from the labels file and are never hard-coded, so that models can be swapped.
 - Preprocessing must match Ultralytics: letterbox to 640×640, RGB order, pixels scaled to 0-1, NCHW layout. A mismatch lowers accuracy without raising an error. `detector.test.js` compares results with saved Python output for the same images.
 - `yolo11n.onnx` stores its weights as 16-bit numbers and turns them back into 32-bit ones when it loads, which halves the download. `generate.py` does this. When the file changes, update `MODEL_SIZE` in `visionWorker.js`, which the loading bar uses.
 - The model starts downloading when the Monitor or Demo page opens, before the camera or video is started, unless the browser is set to save data.
@@ -207,18 +193,10 @@ This project is inside OneDrive. Create the Python virtual environment outside i
   - A visit survives 3 seconds without being seen inside (longer than ByteTrack remembers a lost person). Time undetected counts towards the threshold; time seen outside does not.
   - A brand-new ID that appears where another one just vanished takes over that visit, because ByteTrack can give the same person a new ID.
   - After an alert, the zone stays quiet until it has been clear of reported people for 10 seconds. Anyone who reaches the threshold meanwhile belongs to the same incident, so a second person joining does not raise another alert.
-- Zones use the field names in `schema.js`. `restricted` zones raise intrusions and `monitored` zones raise loitering. `useVisionWorker.js` sends them to the worker in a `zones` message, and `useMonitorData.js` adds `clientId` and `occurredAt` to each incident.
+  - A crowd zone counts only the people in the current frame. Adding the ones just lost, as visits do, would count someone twice whenever their ID changes. The timing is for the crowd as a whole: it survives 3 seconds at or below the limit, and the zone stays quiet until the crowd has been gone for 10 seconds.
+- Zones use the field names in `schema.js`. `restricted` zones raise intrusions, `monitored` zones raise loitering, and `crowd` zones raise crowding. Only crowd zones have `maxPeople`, and `zoneSchema.js` clears it for the others. `useVisionWorker.js` sends them to the worker in a `zones` message, and `useMonitorData.js` adds `clientId` and `occurredAt` to each incident.
 - Zone corners drawn within 3% of the frame's edge snap to it, because someone close to the camera has a box that ends at the bottom of the frame.
 - When incidents fire, the worker adds a JPEG `photo` of that same frame to the result.
-- Helmet rule (phase 8): `setHelmetRule(true)` in `incidentRules.js`, off by default, with no zone. Track `person` boxes only, and pass the frame's detections to `update()` as well. Each `helmet` or `no_helmet` box scoring 0.4 or more goes to the person whose head it fits, and the rule fires after 3 seconds bareheaded. Time with a helmet on does not count, and a head that cannot be seen is treated like an undetected person.
-
-## Helmet model (phase 8)
-
-- **Status:** the training code is tested on a small sample. The helmet rule is written and tested with made-up boxes, but nothing in the app turns it on yet. The full training and the app changes are not done.
-- **Images:** SHEL5K (5,000) and Ultralytics Construction-PPE (1,000), both CC BY 4.0, so credit them in the README when the model is published. `helmet` is the helmet alone, and `no_helmet` is a bare head.
-- **Test parts:** `test` is a tenth of SHEL5K, and `test_ppe` is Construction-PPE's own validation part. Never train on them. Near-copies are kept in the same part. Construction-PPE includes generated pictures, so say so wherever its scores appear.
-- SHEL5K pads its pictures with mirrored edges, which `prepare.py` cuts off, because the people in them have no labels.
-- The baseline is `yolo11n.onnx`, scored on people only, because it has no helmet classes.
 
 ## Client rules
 
@@ -233,7 +211,7 @@ This project is inside OneDrive. Create the Python virtual environment outside i
 
 ## Evaluation rules
 
-- `labels.json` records who stood in each zone, and when, as seen in the clip. Claude labelled the current clips from still frames, and no person has checked them. `scoring.js` works out the expected incidents from that with the app's own thresholds and cooldown; keep its `COOLDOWN` in step with `incidentRules.js`.
+- `labels.json` records who stood in each zone, and when, as seen in the clip. Claude labelled the current clips from still frames, and no person has checked them. For a crowd zone, each "visit" is a time with more people than the limit. `scoring.js` works out the expected incidents from that with the app's own thresholds and cooldown; keep its `COOLDOWN` in step with `incidentRules.js`.
 - Label a clip before running the app on it. Afterwards, change a label only when the video shows that it is wrong, never to make a score better.
 - Visits within a second of a zone's limit, or marked `unsure`, are left out of the score.
 - `demo.mp4` is not an evaluation clip, because the demo's zones were adjusted to suit what the app does with it.
@@ -256,6 +234,7 @@ This project is inside OneDrive. Create the Python virtual environment outside i
   - A name or value that is wrong goes back to the model as an error to correct, because "no such zone" would otherwise look like "no alerts".
   - Conversations are not stored. The browser sends the last few messages again with each question.
   - Without `ANTHROPIC_API_KEY` the assistant answers 503 and everything else works.
+  - `no_helmet` is still a value of the database's `incident_type`, left from a dropped idea. Use `incidentTypes` from `schema.js`, which leaves it out.
   - After changing the model, the instructions or the searches, run `npm run evaluate` in `server/` and update the score in the README. Fix a known answer only when it is wrong, never to make the score better.
 - **Privacy:** users can delete their snapshots or their whole account, and a daily Vercel cron job (`server/vercel.json`) removes photos older than 30 days from both Cloudinary and Neon, keeping the incidents. Always delete from Cloudinary before Neon, which holds the only record of what to delete. The cron route checks `CRON_SECRET`.
 
@@ -283,7 +262,7 @@ Build in order. Phases 1-7 are the core version. Do not start 8-10 until phase 7
 ```
 CORE:  1 Setup → 2 Detect → 3 Track → 4 Rules → 5 Server → 6 Client → 7 Launch
                                                                          ↓
-AI UPGRADE:                          10 Polish ← 9 Assistant ← 8 Fine-tune
+AI UPGRADE:                          10 Polish ← 9 Assistant ← 8 Crowds
 ```
 
 Where each vision component is used (**Build** = first written, **Update** = changed, **Use** = runs or is measured, unchanged):
@@ -297,7 +276,7 @@ Where each vision component is used (**Build** = first written, **Update** = cha
 | 5. Server | Use | Use | Use: track ID saved | Use: incidents saved |
 | 6. Client | Use | Use: boxes shown | Use: IDs shown | Use: alerts and history |
 | 7. Test and launch | Use | Use: evaluated | Use: evaluated | Use: evaluated |
-| 8. Fine-tuning | Use | **Update:** helmet model | Use: link helmet to person | **Update:** no-helmet rule |
+| 8. Crowd limit | Use | Use | Use: people counted | **Update:** crowding |
 | 9. AI assistant | - | - | - | Use: saved incidents queried |
 | 10. Polish | Use: timed | Use: WebGPU vs WASM | Use: timed | Use: timed |
 
@@ -308,7 +287,7 @@ Where each vision component is used (**Build** = first written, **Update** = cha
 - [x] **5. Server (JS).** Auth, cameras, zones, incidents, ownership checks, rate limits, signed uploads, retry queue, email alerts, snapshot deletion and cleanup. *Done when incidents survive a refresh and a dropped connection, with no duplicates.*
 - [x] **6. Client (JS).** All pages except Assistant and Demo, incident history, analytics, four themes, camera notice. *Done when a user can do everything from the interface.*
 - [x] **7. Test and launch (JS).** Tests, GitHub Actions, Sentry, no-login demo using `demo.mp4`, README, and an incident evaluation reporting precision, recall and false alarms per hour. *Done when a stranger can try it from a link.*
-- [ ] **8. Fine-tuning (Python in `ml/`, then JS).** Train YOLO on `person`, `helmet` and `no_helmet`, compare it with a baseline on unseen images, export to ONNX, load it in the client and add the no-helmet rule. *Done when mAP, precision and recall are recorded and the rule works in the live app.*
+- [x] **8. Crowd limit (JS).** A zone type with a limit on people, which raises an alert when more than that stay for too long. *Done when it has been scored on labelled clips and works in the live app.*
 - [x] **9. AI assistant (JS).** Answer questions about the user's incidents. *Done when it has been scored on 20-30 questions with known answers.*
 - [ ] **10. Polish (JS).** Compare WebGPU with WASM, record a demo video, finish the README. *Done when every published claim has a measured number.*
 

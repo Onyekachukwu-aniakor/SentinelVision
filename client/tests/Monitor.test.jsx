@@ -259,6 +259,7 @@ describe("Monitor", () => {
           { x: 0.5, y: 1 },
         ],
         thresholdSeconds: 3,
+        maxPeople: null,
         severity: "medium",
       },
     ]);
@@ -290,6 +291,39 @@ describe("Monitor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use whole view" }));
     fireEvent.change(screen.getByLabelText("Type"), { target: { value: "monitored" } });
     expect(screen.getByLabelText("Alert after (seconds)").value).toBe("60");
+  });
+
+  it("saves a crowd zone with its limit, and shows its alert without naming a person", async () => {
+    await startMonitor(fakeCamera());
+    workers[0].send({ type: "ready", backend: "webgpu" });
+    fireEvent.click(screen.getByRole("button", { name: "Add zone" }));
+    expect(screen.queryByLabelText("Most people allowed")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Use whole view" }));
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "crowd" } });
+    expect(screen.getByLabelText("Alert after (seconds)").value).toBe("10");
+    const limit = screen.getByLabelText("Most people allowed");
+    expect(limit.value).toBe("5");
+    fireEvent.change(limit, { target: { value: "2" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save zone" })));
+
+    const { zones } = workers[0].postMessage.mock.lastCall[0];
+    expect(zones).toMatchObject([{ type: "crowd", maxPeople: 2, thresholdSeconds: 10 }]);
+    expect(screen.getByText("Crowd limit 2, 10 s, medium")).toBeTruthy();
+
+    const incident = {
+      type: "crowding",
+      zoneId: zones[0].id,
+      zoneName: "Zone 1",
+      severity: "medium",
+      trackId: 4,
+      timestamp: 5000,
+    };
+    HTMLCanvasElement.prototype.getContext.mockReturnValue({ clearRect: vi.fn() });
+    const result = { type: "result", tracks: [], width: 640, height: 480, durationMs: 100 };
+    workers[0].send({ ...result, incidents: [incident] });
+    const alert = screen.getByRole("alert").textContent;
+    expect(alert).toContain("Too many people in Zone 1");
+    expect(alert).not.toContain("Person");
   });
 
   it("turns the camera off when stopped", async () => {

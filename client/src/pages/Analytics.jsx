@@ -9,11 +9,10 @@ import { useCameraOptions } from "../hooks/useCameraOptions.js";
 
 const PERIODS = { 7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days" };
 const LABELS_EVERY = { 7: 1, 30: 5, 90: 15 };
-// Each type keeps its colour, whichever others are shown.
 const TYPES = [
   { type: "intrusion", name: "Intrusion", fill: "bg-series-1" },
   { type: "loitering", name: "Loitering", fill: "bg-series-2" },
-  { type: "no_helmet", name: "No helmet", fill: "bg-series-3" },
+  { type: "crowding", name: "Too many people", fill: "bg-series-3" },
 ];
 
 // The server sends days as 2026-12-29. Noon keeps the date the same in every time zone.
@@ -68,10 +67,6 @@ function BusiestZones({ zones }) {
 function Summary({ summary }) {
   const { total, previousTotal, days, hours, severities, zones } = summary;
   const busiestHour = hours.indexOf(Math.max(...hours));
-  // Nothing raises "no helmet" yet, so it only appears once there is one to show.
-  const types = TYPES.filter(
-    ({ type }) => type !== "no_helmet" || days.some((day) => day.no_helmet > 0),
-  );
 
   return (
     <>
@@ -99,12 +94,12 @@ function Summary({ summary }) {
           <BarChart
             title="Alerts per day"
             heading="Day"
-            series={types}
+            series={TYPES}
             every={LABELS_EVERY[days.length]}
             columns={days.map((day) => ({
               label: dayName(day.day, { day: "numeric", month: "short" }),
               name: dayName(day.day, { weekday: "short", day: "numeric", month: "long" }),
-              values: types.map(({ type }) => day[type]),
+              values: TYPES.map(({ type }) => day[type]),
             }))}
           />
           <div className="grid items-start gap-5 lg:grid-cols-2">

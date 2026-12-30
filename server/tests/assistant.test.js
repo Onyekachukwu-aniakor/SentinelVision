@@ -18,7 +18,7 @@ beforeAll(async () => {
       .send(incidentValues(camera, zone, { occurredAt, ...values }))
       .expect(201);
   await save("2026-12-01T10:00:00.000Z");
-  await save("2026-12-02T10:00:00.000Z", { type: "no_helmet", zoneId: null });
+  await save("2026-12-02T10:00:00.000Z", { type: "loitering", zoneId: null });
   // Already the 3rd in Berlin
   await save("2026-12-02T23:30:00.000Z", { severity: "low" });
 
@@ -61,7 +61,7 @@ describe("searches", () => {
     const count = async (input) => (await result("count_alerts", input)).total;
     expect(await count({})).toBe(3);
     expect(await count({ from: "2026-12-02", to: "2026-12-02" })).toBe(2);
-    expect(await count({ type: "no_helmet" })).toBe(1);
+    expect(await count({ type: "loitering" })).toBe(1);
     expect(await count({ severity: "low" })).toBe(1);
     expect(await count({ zone: "gate" })).toBe(2);
     expect(await count({ camera: "Door", fromHour: 9, toHour: 17 })).toBe(2);

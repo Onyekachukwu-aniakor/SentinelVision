@@ -9,6 +9,7 @@ const fields = {
   type: zones.type,
   points: zones.points,
   thresholdSeconds: zones.thresholdSeconds,
+  maxPeople: zones.maxPeople,
   severity: zones.severity,
 };
 const owned = (userId, id) => and(eq(zones.userId, userId), eq(zones.id, id));

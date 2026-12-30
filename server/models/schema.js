@@ -14,8 +14,15 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const severity = pgEnum("severity", ["low", "medium", "high"]);
-export const zoneType = pgEnum("zone_type", ["restricted", "monitored"]);
-export const incidentType = pgEnum("incident_type", ["intrusion", "loitering", "no_helmet"]);
+export const zoneType = pgEnum("zone_type", ["restricted", "monitored", "crowd"]);
+export const incidentType = pgEnum("incident_type", [
+  "intrusion",
+  "loitering",
+  "no_helmet",
+  "crowding",
+]);
+// "no_helmet" was never used, but Postgres cannot remove a value from a type.
+export const incidentTypes = incidentType.enumValues.filter((type) => type !== "no_helmet");
 
 const id = () => uuid().primaryKey().defaultRandom();
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
@@ -70,11 +77,13 @@ export const zones = pgTable(
       .notNull()
       .references(() => cameras.id, { onDelete: "cascade" }),
     name: text().notNull(),
-    // restricted zones raise intrusions, monitored zones raise loitering
+    // restricted zones raise intrusions, monitored zones loitering, and crowd zones crowding
     type: zoneType().notNull(),
     // [{ x, y }, ...] as 0-1 fractions of the frame, never pixels
     points: jsonb().notNull(),
     thresholdSeconds: integer().notNull(),
+    // Only for crowd zones: more people than this is too many
+    maxPeople: integer(),
     severity: severity().notNull().default("medium"),
     createdAt: createdAt(),
   },
@@ -82,6 +91,7 @@ export const zones = pgTable(
     index("zones_user_id_idx").on(table.userId),
     index("zones_camera_id_idx").on(table.cameraId),
     check("zones_threshold_positive", sql`${table.thresholdSeconds} > 0`),
+    check("zones_max_people_positive", sql`${table.maxPeople} > 0`),
   ],
 );
 

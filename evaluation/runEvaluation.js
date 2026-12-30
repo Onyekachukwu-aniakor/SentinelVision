@@ -146,7 +146,7 @@ RATES.forEach((rate, i) => {
   console.log(`\n${rate} frames a second`);
   console.table([
     ...runs.map((run) => row(path.basename(run.clip.file), run.seconds, run.zones)),
-    ...["restricted", "monitored"].map((type) =>
+    ...["restricted", "monitored", "crowd"].map((type) =>
       row(`all ${type} zones`, seconds, zones.filter(({ zone }) => zone.type === type)),
     ),
     row("everything", seconds, zones),

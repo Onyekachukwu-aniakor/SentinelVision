@@ -170,7 +170,12 @@ describe("summary", () => {
       zones: [{ name: "Gate", cameraName: "Door", count: 2 }],
     });
     expect(body.days).toHaveLength(7);
-    expect(body.days[0]).toEqual({ day: "2026-12-14", intrusion: 1, loitering: 0, no_helmet: 0 });
+    expect(body.days[0]).toEqual({
+      day: "2026-12-14",
+      intrusion: 1,
+      loitering: 0,
+      crowding: 0,
+    });
     expect(body.days[5]).toMatchObject({ day: "2026-12-19", intrusion: 1 });
     expect(body.days[6]).toMatchObject({ day: "2026-12-20", loitering: 1, intrusion: 0 });
     expect([body.hours[22], body.hours[6], body.hours[0]]).toEqual([1, 1, 1]);

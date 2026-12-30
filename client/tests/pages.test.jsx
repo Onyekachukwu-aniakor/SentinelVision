@@ -41,20 +41,20 @@ const day = (number, change) => ({
   day: `2026-12-0${number}`,
   intrusion: 0,
   loitering: 0,
-  no_helmet: 0,
+  crowding: 0,
   ...change,
 });
 const summary = {
-  total: 6,
+  total: 8,
   previousTotal: 2,
   days: [
     day(1),
-    day(2, { intrusion: 3, loitering: 1 }),
+    day(2, { intrusion: 3, loitering: 1, crowding: 2 }),
     ...[3, 4, 5, 6].map((number) => day(number)),
     day(7, { intrusion: 2 }),
   ],
-  hours: Array.from({ length: 24 }, (_, hour) => (hour === 14 ? 6 : 0)),
-  severities: { low: 1, medium: 1, high: 4 },
+  hours: Array.from({ length: 24 }, (_, hour) => (hour === 14 ? 8 : 0)),
+  severities: { low: 1, medium: 3, high: 4 },
   zones: [{ id: "z1", name: "Gate", cameraName: "Yard", count: 5 }],
 };
 
@@ -260,10 +260,10 @@ describe("analytics", () => {
   it("shows the figures, the change and a table of the chart", async () => {
     open("/analytics?days=7");
     await screen.findByText("Alerts per day");
-    expect(figure("Alerts")).toBe("Alerts64 more than the 7 days before");
+    expect(figure("Alerts")).toBe("Alerts86 more than the 7 days before");
     expect(figure("High severity")).toContain("4");
     expect(figure("Busiest zone")).toContain("Gate");
-    expect(figure("Busiest hour")).toContain("Alerts: 6");
+    expect(figure("Busiest hour")).toContain("Alerts: 8");
     expect(lastParams("/incidents/summary")).toMatchObject({
       days: "7",
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -275,9 +275,10 @@ describe("analytics", () => {
       "Day",
       "Intrusion",
       "Loitering",
+      "Too many people",
     ]);
     expect(rows).toHaveLength(8);
-    expect([...rows[2].cells].slice(1).map((cell) => cell.textContent)).toEqual(["3", "1"]);
+    expect([...rows[2].cells].slice(1).map((cell) => cell.textContent)).toEqual(["3", "1", "2"]);
   });
 
   it("moves through the chart with the arrow keys", async () => {

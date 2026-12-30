@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { incidentType, severity } from "../models/schema.js";
+import { incidentTypes, severity } from "../models/schema.js";
 import { isTimeZone } from "./incidentSchema.js";
 
 export const questionSchema = z.object({
@@ -29,7 +29,7 @@ const filters = {
   toHour: hour(24).describe(
     "Only alerts before this hour. It can be lower than fromHour: 22 to 6 means overnight.",
   ),
-  type: z.enum(incidentType.enumValues).optional(),
+  type: z.enum(incidentTypes).optional(),
   severity: z.enum(severity.enumValues).optional(),
   camera: z.string().min(1).max(200).optional().describe("The camera's name"),
   zone: z.string().min(1).max(200).optional().describe("The zone's name"),
@@ -61,7 +61,7 @@ export const searches = {
   },
   list_cameras: {
     description:
-      "Lists the user's cameras and their zones, with each zone's type, time limit in seconds and severity. Use this for questions about the setup.",
+      "Lists the user's cameras and their zones, with each zone's type, time limit in seconds, limit on people if it has one, and severity. Use this for questions about the setup.",
     schema: z.strictObject({}),
   },
 };

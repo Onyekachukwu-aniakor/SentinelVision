@@ -76,11 +76,23 @@ describe("the owner", () => {
     await owner.put("/api/zones/1").send(zoneValues).expect(404);
   });
 
+  it("keeps the limit on people for crowd zones only", async () => {
+    const crowd = { ...zoneValues, cameraId: camera.id, type: "crowd", maxPeople: 5 };
+    const { body } = await owner.post("/api/zones").send(crowd).expect(201);
+    expect(body.zone).toMatchObject({ type: "crowd", maxPeople: 5 });
+    const url = `/api/zones/${body.zone.id}`;
+    const changed = await owner.put(url).send({ ...crowd, type: "monitored" }).expect(200);
+    expect(changed.body.zone.maxPeople).toBeNull();
+    await owner.delete(url).expect(204);
+  });
+
   it.each([
     ["two corners", { points: zoneValues.points.slice(1) }],
     ["a corner in pixels", { points: [...zoneValues.points, { x: 640, y: 0 }] }],
     ["no waiting time", { thresholdSeconds: 0 }],
     ["an unknown type", { type: "secret" }],
+    ["a crowd without a limit", { type: "crowd" }],
+    ["a limit of nobody", { type: "crowd", maxPeople: 0 }],
   ])("cannot save a zone with %s", async (_, values) => {
     const body = { ...zoneValues, cameraId: camera.id, ...values };
     await owner.post("/api/zones").send(body).expect(400);

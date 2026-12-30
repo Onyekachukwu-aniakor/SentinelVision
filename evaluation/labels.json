@@ -52,6 +52,22 @@
             { "enter": 28.3, "leave": 32.4, "who": "striped shirt" },
             { "enter": 44, "leave": 45.8, "who": "blue shirt" }
           ]
+        },
+        {
+          "name": "Whole studio",
+          "type": "crowd",
+          "maxPeople": 2,
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 28.7, "leave": 33.2, "who": "three people" }
+          ]
         }
       ]
     },
@@ -126,6 +142,39 @@
             { "enter": 12, "leave": 65.4, "who": "green top" },
             { "enter": 16.5, "leave": 48, "who": "brown jacket" }
           ]
+        },
+        {
+          "name": "Whole shop",
+          "type": "crowd",
+          "maxPeople": 4,
+          "thresholdSeconds": 10,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 28, "leave": 42.8, "who": "five people, until the hat goes round the corner" },
+            { "enter": 52.3, "leave": 65.4, "who": "five people again, with the black T-shirt" }
+          ]
+        },
+        {
+          "name": "Right side",
+          "type": "crowd",
+          "maxPeople": 2,
+          "thresholdSeconds": 10,
+          "severity": "medium",
+          "points": [
+            { "x": 0.48, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0.48, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 16, "leave": 42.8, "who": "hat, green top and brown jacket" }
+          ]
         }
       ]
     },
@@ -177,6 +226,22 @@
             { "enter": 226, "leave": 229, "who": "dark jacket" },
             { "enter": 266, "leave": 269, "who": "runner" }
           ]
+        },
+        {
+          "name": "Whole lobby",
+          "type": "crowd",
+          "maxPeople": 2,
+          "thresholdSeconds": 5,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 2.5, "leave": 13.1, "who": "group of at least four" }
+          ]
         }
       ]
     },
@@ -189,6 +254,20 @@
         {
           "name": "Whole room",
           "type": "restricted",
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": []
+        },
+        {
+          "name": "Crowd in the room",
+          "type": "crowd",
+          "maxPeople": 1,
           "thresholdSeconds": 3,
           "severity": "medium",
           "points": [
@@ -281,6 +360,25 @@
             { "enter": 268.4, "leave": 271.2, "who": "first of two" },
             { "enter": 268.6, "leave": 271.5, "who": "second of two" }
           ]
+        },
+        {
+          "name": "Whole entrance",
+          "type": "crowd",
+          "maxPeople": 3,
+          "thresholdSeconds": 5,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 21, "leave": 24.6, "who": "group coming in" },
+            { "enter": 42.7, "leave": 57, "who": "two groups on the stairs" },
+            { "enter": 232.5, "leave": 236.2, "who": "two pairs passing" },
+            { "enter": 270.5, "leave": 273.2, "who": "three people behind a fourth" }
+          ]
         }
       ]
     },
@@ -336,6 +434,55 @@
             { "enter": 148.5, "leave": 151.3, "who": "passer-by, partly hidden" },
             { "enter": 204.5, "leave": 207.3, "who": "passer-by, partly hidden" },
             { "enter": 214.5, "leave": 217.8, "who": "passer-by, partly hidden" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/classroom.mp4",
+      "source": "https://github.com/intel-iot-devkit/sample-videos/blob/master/classroom.mp4",
+      "width": 960,
+      "height": 540,
+      "zones": [
+        {
+          "name": "Classroom",
+          "type": "crowd",
+          "maxPeople": 3,
+          "thresholdSeconds": 10,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 0, "leave": 32.8, "who": "four people, sitting or standing" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "clips/corridor.mp4",
+      "source": "https://github.com/intel-iot-devkit/sample-videos/blob/master/face-demographics-walking.mp4",
+      "width": 768,
+      "height": 432,
+      "zones": [
+        {
+          "name": "Corridor",
+          "type": "crowd",
+          "maxPeople": 1,
+          "thresholdSeconds": 3,
+          "severity": "medium",
+          "points": [
+            { "x": 0, "y": 0 },
+            { "x": 1, "y": 0 },
+            { "x": 1, "y": 1 },
+            { "x": 0, "y": 1 }
+          ],
+          "visits": [
+            { "enter": 19.3, "leave": 25.2, "who": "pair" },
+            { "enter": 36.4, "leave": 42.4, "who": "three people" }
           ]
         }
       ]
