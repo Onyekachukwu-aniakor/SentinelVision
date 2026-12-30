@@ -123,3 +123,18 @@ export const incidents = pgTable(
     index("incidents_zone_id_idx").on(table.zoneId),
   ],
 );
+
+// Videos the user recorded on the Monitor page and chose to save.
+export const recordings = pgTable(
+  "recordings",
+  {
+    // Created by the browser, so a retried request cannot add a duplicate
+    id: uuid().primaryKey(),
+    userId: ownerId(),
+    publicId: text().notNull(),
+    format: text().notNull(),
+    durationSeconds: integer().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("recordings_user_id_idx").on(table.userId)],
+);

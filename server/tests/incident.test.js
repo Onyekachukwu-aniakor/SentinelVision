@@ -2,7 +2,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteImages, findImagesOlderThan, snapshotPublicId } from "../config/cloudinary.js";
+import { deleteImages, findFilesOlderThan, snapshotPublicId } from "../config/cloudinary.js";
 import { db } from "../config/db.js";
 import { sendEmail } from "../config/email.js";
 import { limits } from "../config/rateLimit.js";
@@ -269,7 +269,7 @@ describe("daily cleanup", () => {
         .where(eq(incidents.id, id));
     await age(old.id, 31);
     await age(recent.id, 29);
-    findImagesOlderThan.mockResolvedValueOnce(["sentinelvision/unused"]);
+    findFilesOlderThan.mockResolvedValueOnce(["sentinelvision/unused"]);
 
     const res = await cleanUp("test-cron-secret").expect(200);
 

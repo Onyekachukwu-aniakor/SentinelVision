@@ -9,7 +9,10 @@ export default function CameraNotice({ signedIn, onAccept, onCancel }) {
         Before you start the camera
       </h2>
       <ul className="mt-3 flex max-w-2xl list-disc flex-col gap-2 pl-5">
-        <li>Detection runs on this device. The video is never uploaded or recorded.</li>
+        <li>
+          Detection runs on this device. The video is not recorded unless you press Record, and not
+          uploaded unless you then press Save.
+        </li>
         <li>
           {signedIn
             ? "A photo of each alert is saved to your account. It is deleted after 30 days, or sooner if you delete it."

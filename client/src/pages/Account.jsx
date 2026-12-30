@@ -38,7 +38,8 @@ export default function Account() {
           Delete account
         </h2>
         <p className="text-content-muted">
-          This permanently deletes your account, zones, alerts and photos. It cannot be undone.
+          This permanently deletes your account, zones, alerts, photos and recordings. It
+          cannot be undone.
         </p>
         <AccountForm
           button="Delete my account"

@@ -13,6 +13,7 @@ import Incidents from "./pages/Incidents.jsx";
 import Login from "./pages/Login.jsx";
 import Monitor from "./pages/Monitor.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import Recordings from "./pages/Recordings.jsx";
 import Register from "./pages/Register.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 
@@ -59,6 +60,14 @@ export default function App() {
         element={
           <UserRoute>
             <Account />
+          </UserRoute>
+        }
+      />
+      <Route
+        path="/recordings"
+        element={
+          <UserRoute>
+            <Recordings />
           </UserRoute>
         }
       />

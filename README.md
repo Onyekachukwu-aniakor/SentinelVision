@@ -1,6 +1,6 @@
 # SentinelVision
 
-Real-time incident detection and monitoring in the browser. SentinelVision finds and follows people in a camera's video, and raises an alert when someone enters a restricted zone, stays too long in a monitored one, or when a zone gets too crowded. The video is processed on your own device and is never uploaded. Only a photo of each alert is, and only if you sign in.
+Real-time incident detection and monitoring in the browser. SentinelVision finds and follows people in a camera's video, and raises an alert when someone enters a restricted zone, stays too long in a monitored one, or when a zone gets too crowded. The video is processed on your own device. If you sign in, a photo of each alert is uploaded, and so is any recording you choose to save.
 
 **[Try the demo](https://sentinelvision-client.vercel.app/demo)**: a recorded video with live detection. It needs no account and no camera.
 
@@ -13,10 +13,11 @@ Real-time incident detection and monitoring in the browser. SentinelVision finds
 ## What it does
 
 - **Monitor:** detects people from your webcam and gives each one an ID that stays with them as they move. Draw a zone on the video to be alerted when someone enters it, stays too long, or when it holds more people than you allow. No account needed.
+- **Recordings:** record up to 2 minutes of the camera, without sound, then choose Save or Delete. Nothing is uploaded before Save, which needs an account. A saved recording can be played through detection again, with other zones. An account keeps up to 5.
 - **Account:** saves your cameras, zones and alerts, each alert with a photo. High-severity alerts are emailed to you once you confirm your email address. Alerts raised while the connection is down are kept in the browser and sent later, without duplicates.
 - **History and Analytics:** look through and filter past alerts, and see when and where they happen.
 - **Assistant:** answers questions such as "which zone had the most alerts last week?". It can only read your own alerts, cameras and zones, through a fixed set of searches. In a test with made-up alerts, it answered 26 of 26 questions correctly, typically in 2.4 seconds. That is a small test, written alongside the feature by an AI assistant (Claude), so it can still make mistakes. The questions are in `evaluation/assistantQuestions.json`.
-- **Privacy:** only you can open your photos. They are deleted after 30 days, or sooner if you choose, and deleting your account deletes everything in it. When you use the assistant, your question and the details of matching alerts go to Claude, an AI service run by Anthropic. Photos and video never do.
+- **Privacy:** other users cannot open your photos and recordings, but the owner of the site can see them in Cloudinary. They are deleted after 30 days, or sooner if you choose, and deleting your account deletes everything in it. When you use the assistant, your question and the details of matching alerts go to Claude, an AI service run by Anthropic. Photos and video never do.
 - **Themes:** dark, light, sunset and high contrast.
 
 All ten phases are complete. The plan is in [CLAUDE.md](CLAUDE.md#phases).
@@ -76,7 +77,7 @@ A separate, always-on program that posts to the same API would solve the first t
 
 - **Client:** React, Vite, Tailwind CSS v4, React Router, Axios
 - **Vision, in a Web Worker:** OpenCV.js prepares each frame, and YOLO11n finds people through ONNX Runtime Web, using WebGPU or, without it, WASM. ByteTrack, written in this repo, links the boxes from frame to frame, and the incident rules time how long each person stays in a zone
-- **Server:** Node, Express 5, Zod, Drizzle ORM, Neon Postgres, Cloudinary (photos), Upstash Redis (rate limits), Resend (email), Claude (assistant)
+- **Server:** Node, Express 5, Zod, Drizzle ORM, Neon Postgres, Cloudinary (photos and recordings), Upstash Redis (rate limits), Resend (email), Claude (assistant)
 - **Hosting:** two Vercel projects, with root directories `client` and `server`
 
 ## Run it locally
@@ -107,7 +108,7 @@ Run `npm run lint` and `npm test` in either folder, and `npm run build` in `clie
 
 ## Deployment
 
-A push to `main` deploys both projects. The server project needs every variable in `server/.env.example` except `PORT` and the optional ones. To get reports of errors on the live site, set `SENTRY_DSN` in the server project and `VITE_SENTRY_DSN` in the client project. To make browser errors readable, also set `SENTRY_AUTH_TOKEN` in the client project: a Sentry organization token, which the build uses to upload source maps. The assistant is switched off until `ANTHROPIC_API_KEY` is set in the server project. `server/vercel.json` schedules the daily photo cleanup. If the server's domain changes, update the rewrite in `client/vercel.json`.
+A push to `main` deploys both projects. The server project needs every variable in `server/.env.example` except `PORT` and the optional ones. To get reports of errors on the live site, set `SENTRY_DSN` in the server project and `VITE_SENTRY_DSN` in the client project. To make browser errors readable, also set `SENTRY_AUTH_TOKEN` in the client project: a Sentry organization token, which the build uses to upload source maps. The assistant is switched off until `ANTHROPIC_API_KEY` is set in the server project. `server/vercel.json` schedules the daily cleanup of photos and recordings. If the server's domain changes, update the rewrite in `client/vercel.json`.
 
 Use a different database for development than for the live site. Migrations are run by hand: `npm run migrate` for the database in `server/.env`, and `npm run migrate:production` for the live one, whose `DATABASE_URL` goes in `server/.env.production`. Migrate the live database before pushing code that needs it.
 

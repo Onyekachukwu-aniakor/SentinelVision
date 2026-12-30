@@ -123,6 +123,8 @@ export default function VideoCanvas({
       <div className="overflow-hidden rounded-[inherit]">
         <video
           ref={videoRef}
+          // Without it, frames of a recording from Cloudinary cannot be given to the worker.
+          crossOrigin="anonymous"
           src={src}
           muted
           playsInline

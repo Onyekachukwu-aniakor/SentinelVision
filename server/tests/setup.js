@@ -18,6 +18,7 @@ vi.mock("../config/rateLimit.js", () => {
     "accountEmails",
     "incidents",
     "uploads",
+    "recordings",
     "emails",
     "assistant",
     "assistantTotal",
@@ -30,6 +31,8 @@ vi.mock("../config/email.js", () => ({ sendEmail: vi.fn(async () => {}) }));
 vi.mock("../config/cloudinary.js", async (importActual) => ({
   ...(await importActual()),
   deleteImages: vi.fn(),
-  deleteUserImages: vi.fn(),
-  findImagesOlderThan: vi.fn().mockResolvedValue([]),
+  deleteVideos: vi.fn(),
+  deleteUserFiles: vi.fn(),
+  findRecording: vi.fn(),
+  findFilesOlderThan: vi.fn().mockResolvedValue([]),
 }));

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import CameraNotice from "../components/CameraNotice.jsx";
 import CameraPicker from "../components/CameraPicker.jsx";
@@ -8,12 +8,16 @@ import FrameStats from "../components/FrameStats.jsx";
 import IncidentCard from "../components/IncidentCard.jsx";
 import ModelStatus from "../components/ModelStatus.jsx";
 import PageHeader from "../components/PageHeader.jsx";
+import RecordingReview from "../components/RecordingReview.jsx";
 import VideoCanvas from "../components/VideoCanvas.jsx";
 import ZoneEditor from "../components/ZoneEditor.jsx";
 import ZoneOverlay from "../components/ZoneOverlay.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useMonitorData } from "../hooks/useMonitorData.js";
+import { MAX_SECONDS, useRecorder } from "../hooks/useRecorder.js";
 import { useVisionWorker } from "../hooks/useVisionWorker.js";
+import { formatSeconds } from "../utils/formatSeconds.js";
+import { getPending, subscribe } from "../utils/pendingRecording.js";
 import { readSaved, save } from "../utils/storage.js";
 
 const CAMERA_ERRORS = {
@@ -55,10 +59,14 @@ const NOTICE = "camera notice seen";
 // The key that remembers which device on this computer shows a saved camera.
 const deviceKey = (cameraId) => `video device ${cameraId ?? "visitor"}`;
 
+const videoButton =
+  "cursor-pointer rounded-md border border-edge px-4 py-2 font-medium hover:border-content-muted disabled:cursor-default disabled:opacity-50";
+
 const stopStream = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
-// Opens the given device, or any camera when there is none or it is not connected.
-async function getVideo(deviceId) {
+// Opens the given device. When there is none, or it is not connected, opens the camera that faces
+// `facing`: "user" is a phone's front camera, and "environment" its back camera.
+async function getVideo(deviceId, facing = "environment") {
   const video = { width: { ideal: 1280 }, height: { ideal: 720 } };
   if (deviceId) {
     try {
@@ -71,7 +79,11 @@ async function getVideo(deviceId) {
       if (error.name !== "OverconstrainedError") throw error;
     }
   }
-  return navigator.mediaDevices.getUserMedia({ video, audio: false });
+  // Computers ignore the direction and open the camera they have.
+  return navigator.mediaDevices.getUserMedia({
+    video: { ...video, facingMode: { ideal: facing } },
+    audio: false,
+  });
 }
 
 export default function Monitor() {
@@ -85,11 +97,16 @@ export default function Monitor() {
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [devices, setDevices] = useState([]);
   const [deviceId, setDeviceId] = useState("");
+  // Only known on phones and tablets.
+  const [facing, setFacing] = useState(null);
   const [stats, setStats] = useState(null);
   const [draft, setDraft] = useState(null);
   const [savingZone, setSavingZone] = useState(false);
   const [zoneError, setZoneError] = useState(null);
   const [incidentError, setIncidentError] = useState(null);
+  const [recordingSaved, setRecordingSaved] = useState(false);
+  const recorder = useRecorder();
+  const pending = useSyncExternalStore(subscribe, getPending);
 
   const mounted = useRef(false);
   const streamRef = useRef(null);
@@ -110,14 +127,19 @@ export default function Monitor() {
     setStats(null);
   }
 
-  async function openCamera(cameraId = data.cameraId) {
+  async function openCamera(cameraId = data.cameraId, nextFacing) {
     setCameraError(null);
     setOpening(true);
+    // First, because most phones can only open one camera at a time.
+    stopStream(streamRef.current);
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw Object.assign(new Error("Camera API missing"), { name: "Unsupported" });
       }
-      const next = await getVideo(readSaved(deviceKey(cameraId)));
+      const next = await getVideo(
+        nextFacing ? null : readSaved(deviceKey(cameraId)),
+        nextFacing,
+      );
       if (!mounted.current) {
         stopStream(next);
         return;
@@ -128,14 +150,17 @@ export default function Monitor() {
         closeCamera();
         setCameraError(CAMERA_ERRORS.Ended);
       });
-      stopStream(streamRef.current);
+      const settings = track.getSettings();
       streamRef.current = next;
       setStream(next);
-      setDeviceId(track.getSettings().deviceId ?? "");
+      setDeviceId(settings.deviceId ?? "");
+      setFacing(settings.facingMode ?? null);
+      if (nextFacing && settings.deviceId) save(deviceKey(cameraId), settings.deviceId);
       // Browsers only name the devices once the camera is allowed.
       const all = await navigator.mediaDevices.enumerateDevices();
       setDevices(all.filter(({ kind }) => kind === "videoinput"));
     } catch (error) {
+      closeCamera();
       setCameraError(CAMERA_ERRORS[error.name] ?? UNKNOWN_CAMERA_ERROR);
     } finally {
       setOpening(false);
@@ -157,6 +182,11 @@ export default function Monitor() {
   function selectDevice(id) {
     save(deviceKey(data.cameraId), id);
     openCamera();
+  }
+
+  function startRecording() {
+    setRecordingSaved(false);
+    recorder.start(stream);
   }
 
   function selectCamera(id) {
@@ -268,7 +298,7 @@ export default function Monitor() {
           canSave={Boolean(user)}
           devices={stream ? devices : []}
           deviceId={deviceId}
-          disabled={Boolean(draft) || opening}
+          disabled={Boolean(draft) || opening || recorder.recording}
           onSelect={selectCamera}
           onSave={data.saveCamera}
           onDelete={data.deleteCamera}
@@ -284,7 +314,8 @@ export default function Monitor() {
             </VideoCanvas>
           ) : (
             <p className="grid aspect-video place-items-center rounded-lg border border-dashed border-edge px-6 text-center text-content-muted">
-              Start the camera to detect and track people. The video stays on this device.{" "}
+              Start the camera to detect and track people. The video stays on this device unless you
+              record it and press Save.{" "}
               {user
                 ? "A photo of each alert is saved to your account for 30 days, unless you delete it."
                 : "Sign in to save your zones and alerts."}
@@ -299,6 +330,67 @@ export default function Monitor() {
               </p>
               {model.worker && stats && <FrameStats stats={stats} backend={model.backend} />}
             </div>
+          )}
+
+          {stream && (
+            <div className="flex flex-wrap items-center gap-3">
+              {recorder.recording ? (
+                <button type="button" onClick={recorder.stop} className={videoButton}>
+                  Stop recording
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startRecording}
+                  disabled={opening || Boolean(pending)}
+                  className={videoButton}
+                >
+                  Record
+                </button>
+              )}
+              {facing && devices.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => openCamera(undefined, facing === "user" ? "environment" : "user")}
+                  disabled={Boolean(draft) || opening || recorder.recording}
+                  className={videoButton}
+                >
+                  {facing === "user" ? "Use back camera" : "Use front camera"}
+                </button>
+              )}
+              <p className="text-content-muted tabular-nums">
+                {recorder.recording
+                  ? `Recording ${formatSeconds(recorder.seconds)} of ${formatSeconds(MAX_SECONDS)}`
+                  : pending
+                    ? "Save or delete your recording to make another."
+                    : "Records up to 2 minutes, without sound."}
+              </p>
+            </div>
+          )}
+          {recorder.failed && (
+            <p role="alert" className="text-danger">
+              The recording did not work in this browser. Try again, or use another browser.
+            </p>
+          )}
+          {pending && (
+            <RecordingReview
+              key={pending.id}
+              recording={pending}
+              signedIn={Boolean(user)}
+              onSaved={() => setRecordingSaved(true)}
+            />
+          )}
+          {recordingSaved && (
+            <p role="status">
+              Recording saved.{" "}
+              <Link
+                to="/recordings"
+                target={stream ? "_blank" : undefined}
+                className="text-accent underline"
+              >
+                Open your recordings
+              </Link>
+            </p>
           )}
         </div>
 

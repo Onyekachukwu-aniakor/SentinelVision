@@ -5,6 +5,7 @@ import ThemeSwitcher from "./ThemeSwitcher.jsx";
 const PAGES = {
   "/demo": "Demo",
   "/monitor": "Monitor",
+  "/recordings": "Recordings",
   "/incidents": "History",
   "/analytics": "Analytics",
   "/assistant": "Assistant",

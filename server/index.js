@@ -8,6 +8,7 @@ import cameraRoutes from "./routes/cameraRoutes.js";
 import cronRoutes from "./routes/cronRoutes.js";
 import healthRoutes from "./routes/healthRoutes.js";
 import incidentRoutes from "./routes/incidentRoutes.js";
+import recordingRoutes from "./routes/recordingRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
 import zoneRoutes from "./routes/zoneRoutes.js";
 
@@ -30,6 +31,7 @@ app.use("/api/cameras", cameraRoutes);
 app.use("/api/zones", zoneRoutes);
 app.use("/api/incidents", incidentRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/recordings", recordingRoutes);
 app.use("/api/assistant", assistantRoutes);
 app.use("/api/cron", cronRoutes);
 

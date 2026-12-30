@@ -1,6 +1,6 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteUserImages } from "../config/cloudinary.js";
+import { deleteUserFiles } from "../config/cloudinary.js";
 import { sendEmail } from "../config/email.js";
 import app from "../index.js";
 import { addCameraAndZone, confirmEmail, emailedToken, PASSWORD, signUp } from "./testApp.js";
@@ -124,10 +124,10 @@ describe("deleting an account", () => {
     await addCameraAndZone(agent);
 
     await remove(agent, "wrong").expect(403);
-    expect(deleteUserImages).not.toHaveBeenCalled();
+    expect(deleteUserFiles).not.toHaveBeenCalled();
     await remove(agent, PASSWORD).expect(204);
 
-    expect(deleteUserImages).toHaveBeenCalledWith(agent.user.id);
+    expect(deleteUserFiles).toHaveBeenCalledWith(agent.user.id);
     await other.get("/api/auth/me").expect(401);
     await login("leave@example.com", PASSWORD).expect(401);
     expect(await me(await signUp("leave@example.com"))).toBeTruthy();
@@ -135,7 +135,7 @@ describe("deleting an account", () => {
 
   it("keeps the account when the photos cannot be deleted", async () => {
     const agent = await signUp("stay@example.com");
-    deleteUserImages.mockRejectedValueOnce(new Error("Cloudinary is down"));
+    deleteUserFiles.mockRejectedValueOnce(new Error("Cloudinary is down"));
     await remove(agent, PASSWORD).expect(500);
     await agent.get("/api/auth/me").expect(200);
   });

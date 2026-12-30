@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { deleteUserImages } from "../config/cloudinary.js";
+import { deleteUserFiles } from "../config/cloudinary.js";
 import { sendEmail } from "../config/email.js";
 import { env } from "../config/env.js";
 import { reportError } from "../config/sentry.js";
@@ -153,8 +153,8 @@ export async function changePassword(req, res) {
 export async function deleteAccount(req, res) {
   if (!(await checkPassword(req, res, "currentPassword"))) return;
 
-  // Photos go first: if that fails, the account is still there to try again with.
-  await deleteUserImages(req.user.id);
+  // Photos and recordings go first: if that fails, the account is still there to try again with.
+  await deleteUserFiles(req.user.id);
   await userModel.deleteUser(req.user.id);
   res.clearCookie(TOKEN_COOKIE, cookieOptions);
   res.status(204).end();

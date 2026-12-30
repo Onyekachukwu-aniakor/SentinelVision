@@ -6,6 +6,8 @@ const MAX_PER_REQUEST = 100;
 // "authenticated" images have no public address. They only open through a link we sign.
 const TYPE = "authenticated";
 const LINK_SECONDS = 60;
+// Longer, because the browser asks for a video in parts while it plays.
+const VIDEO_LINK_SECONDS = 10 * 60;
 
 cloudinary.config({
   cloud_name: env.CLOUDINARY_CLOUD_NAME,
@@ -16,16 +18,17 @@ cloudinary.config({
 
 // Built from the incident's own IDs, so a retried upload replaces the same image.
 export const snapshotPublicId = (userId, clientId) => `${FOLDER}/${userId}/${clientId}`;
+export const recordingPublicId = (userId, id) => `${FOLDER}/${userId}/${id}`;
 
-export function signUpload(publicId) {
+function signFields(kind, publicId, options) {
   const params = {
-    allowed_formats: "jpg",
+    ...options,
     public_id: publicId,
     timestamp: Math.floor(Date.now() / 1000),
     type: TYPE,
   };
   return {
-    url: `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/image/upload`,
+    url: `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${kind}/upload`,
     fields: {
       ...params,
       api_key: env.CLOUDINARY_API_KEY,
@@ -33,6 +36,12 @@ export function signUpload(publicId) {
     },
   };
 }
+
+export const signUpload = (publicId) => signFields("image", publicId, { allowed_formats: "jpg" });
+
+// Without overwriting, a saved recording cannot be swapped for a longer one.
+export const signRecordingUpload = (publicId) =>
+  signFields("video", publicId, { allowed_formats: "mp4,webm,mov", overwrite: "false" });
 
 // Cloudinary signs its answer to an upload, which proves that the image really exists.
 export const isUploadGenuine = (publicId, { version, signature }) =>
@@ -45,31 +54,65 @@ export const temporaryPhotoUrl = (publicId) =>
     expires_at: Math.floor(Date.now() / 1000) + LINK_SECONDS,
   });
 
-// Images that are already gone are not an error.
-export async function deleteImages(publicIds) {
+export const temporaryVideoUrl = (publicId, format) =>
+  cloudinary.utils.private_download_url(publicId, format, {
+    resource_type: "video",
+    type: TYPE,
+    expires_at: Math.floor(Date.now() / 1000) + VIDEO_LINK_SECONDS,
+  });
+
+// What Cloudinary knows about an uploaded recording, or null when it is not there.
+export async function findRecording(publicId) {
+  try {
+    const { format, bytes, duration } = await cloudinary.api.resource(publicId, {
+      resource_type: "video",
+      type: TYPE,
+      // The length is left out without this.
+      media_metadata: true,
+    });
+    return { format, bytes, duration };
+  } catch (failure) {
+    if ((failure.error ?? failure).http_code === 404) return null;
+    throw failure;
+  }
+}
+
+// Files that are already gone are not an error.
+async function deleteFiles(kind, publicIds) {
   for (let i = 0; i < publicIds.length; i += MAX_PER_REQUEST) {
     await cloudinary.api.delete_resources(publicIds.slice(i, i + MAX_PER_REQUEST), {
       invalidate: true,
+      resource_type: kind,
       type: TYPE,
     });
   }
 }
 
-export async function deleteUserImages(userId) {
-  let partial = true;
-  // Each request deletes up to 1000 images, and says when some are left.
-  while (partial) {
-    ({ partial } = await cloudinary.api.delete_resources_by_prefix(`${FOLDER}/${userId}/`, {
-      invalidate: true,
-      type: TYPE,
-    }));
+export const deleteImages = (publicIds) => deleteFiles("image", publicIds);
+export const deleteVideos = (publicIds) => deleteFiles("video", publicIds);
+
+// Deletes all of a user's photos and recordings.
+export async function deleteUserFiles(userId) {
+  for (const kind of ["image", "video"]) {
+    let partial = true;
+    // Each request deletes up to 1000 files, and says when some are left.
+    while (partial) {
+      ({ partial } = await cloudinary.api.delete_resources_by_prefix(`${FOLDER}/${userId}/`, {
+        invalidate: true,
+        resource_type: kind,
+        type: TYPE,
+      }));
+    }
   }
 }
 
-export async function findImagesOlderThan(days) {
+// `kind` is "image" or "video".
+export async function findFilesOlderThan(kind, days) {
   const { resources } = await cloudinary.search
-    .expression(`public_id:${FOLDER}/* AND type:${TYPE} AND uploaded_at<${days}d`)
+    .expression(
+      `resource_type:${kind} AND public_id:${FOLDER}/* AND type:${TYPE} AND uploaded_at<${days}d`,
+    )
     .max_results(500)
     .execute();
-  return resources.map((image) => image.public_id);
+  return resources.map((file) => file.public_id);
 }

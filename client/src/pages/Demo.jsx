@@ -1,75 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import ErrorState from "../components/ErrorState.jsx";
-import FrameStats from "../components/FrameStats.jsx";
-import IncidentCard from "../components/IncidentCard.jsx";
 import ModelStatus from "../components/ModelStatus.jsx";
 import PageHeader from "../components/PageHeader.jsx";
-import VideoCanvas from "../components/VideoCanvas.jsx";
-import ZoneEditor from "../components/ZoneEditor.jsx";
-import ZoneOverlay from "../components/ZoneOverlay.jsx";
+import ReplayView from "../components/ReplayView.jsx";
 import { useMonitorData } from "../hooks/useMonitorData.js";
-import { useVisionWorker } from "../hooks/useVisionWorker.js";
+import { useReplay } from "../hooks/useReplay.js";
 import { DEMO_ZONES } from "../utils/demoZones.js";
 
 const linkStyle = "text-accent underline";
 
 export default function Demo() {
   // No user, so nothing in the demo is ever saved, even when someone is signed in.
-  const data = useMonitorData(null, DEMO_ZONES);
-  const { zones, incidents, addIncidents } = data;
-  const { model, early, loadModel } = useVisionWorker(zones);
-  // The video waits for the model, so that nobody in it is missed.
-  const [wanted, setWanted] = useState(early);
-  const [ended, setEnded] = useState(false);
+  const zoneData = useMonitorData(null, DEMO_ZONES);
+  const replay = useReplay(zoneData.zones);
   const [videoFailed, setVideoFailed] = useState(false);
-  const [stats, setStats] = useState(null);
-  const [draft, setDraft] = useState(null);
-  const [photos] = useState(() => new Set());
-
-  useEffect(() => () => photos.forEach((url) => URL.revokeObjectURL(url)), [photos]);
-
-  const onResult = useCallback(
-    ({ tracks, incidents: started, photo, durationMs }) => {
-      setStats({ people: tracks.length, durationMs });
-      if (!started.length) return;
-      const snapshotUrl = photo && URL.createObjectURL(photo);
-      if (snapshotUrl) photos.add(snapshotUrl);
-      addIncidents(started.map((incident) => ({ ...incident, snapshotUrl })));
-    },
-    [addIncidents, photos],
-  );
-  const onBlocked = useCallback(() => setWanted(false), []);
-
-  function toggle() {
-    loadModel();
-    setEnded(false);
-    setWanted(ended || !wanted);
-  }
-
-  function onEnded() {
-    setEnded(true);
-    setWanted(false);
-  }
-
-  const addPoint = (point) =>
-    setDraft((current) => ({ ...current, points: [...current.points, point] }));
-
-  async function saveZone(zone) {
-    await data.saveZone(zone);
-    setDraft(null);
-  }
 
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-8">
       <PageHeader title="Demo">
         <button
           type="button"
-          onClick={toggle}
+          onClick={replay.toggle}
           disabled={videoFailed}
           className="cursor-pointer rounded-md bg-accent px-4 py-2 font-medium text-on-accent hover:opacity-90 disabled:cursor-default disabled:opacity-60"
         >
-          {ended ? "Play again" : wanted ? "Pause" : "Play"}
+          {replay.toggleLabel}
         </button>
       </PageHeader>
       <p className="max-w-3xl text-content-muted">
@@ -89,76 +45,37 @@ export default function Demo() {
           onRetry={() => window.location.reload()}
         />
       )}
-      <ModelStatus model={model} onRetry={loadModel} />
+      <ModelStatus model={replay.model} onRetry={replay.loadModel} />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-3">
-          <VideoCanvas
-            src="/demo.mp4"
-            label="Demo video: people in safety vests walk through a warehouse"
-            playing={wanted && Boolean(model.worker)}
-            onEnded={onEnded}
-            onBlocked={onBlocked}
-            onError={() => setVideoFailed(true)}
-            worker={model.worker}
-            onResult={onResult}
+      <ReplayView
+        replay={replay}
+        zoneData={zoneData}
+        src="/demo.mp4"
+        label="Demo video: people in safety vests walk through a warehouse"
+        onError={() => setVideoFailed(true)}
+      >
+        <p className="text-sm text-content-muted">
+          Video:{" "}
+          <a
+            href="https://github.com/intel-iot-devkit/sample-videos"
+            target="_blank"
+            rel="noreferrer"
+            className={linkStyle}
           >
-            <ZoneOverlay zones={zones} draft={draft} onAddPoint={addPoint} />
-          </VideoCanvas>
-          <div className="text-content-muted tabular-nums">
-            {model.worker && stats && <FrameStats stats={stats} backend={model.backend} />}
-          </div>
-          <p className="text-sm text-content-muted">
-            Video:{" "}
-            <a
-              href="https://github.com/intel-iot-devkit/sample-videos"
-              target="_blank"
-              rel="noreferrer"
-              className={linkStyle}
-            >
-              Intel IoT DevKit sample videos
-            </a>
-            , made smaller, under{" "}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/"
-              target="_blank"
-              rel="noreferrer"
-              className={linkStyle}
-            >
-              CC BY 4.0
-            </a>
-            .
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-5">
-          <section aria-labelledby="alerts-title" className="rounded-lg border border-edge p-4">
-            <h2 id="alerts-title" className="font-semibold">
-              Alerts
-            </h2>
-            <div className="mt-3 flex max-h-96 flex-col gap-3 overflow-y-auto">
-              {incidents.length === 0 && (
-                <p className="text-sm text-content-muted">No alerts yet.</p>
-              )}
-              {incidents.map((incident) => (
-                <IncidentCard
-                  key={incident.clientId}
-                  incident={incident}
-                  onDismiss={() => data.hideIncident(incident.clientId)}
-                />
-              ))}
-            </div>
-          </section>
-          <ZoneEditor
-            zones={zones}
-            draft={draft}
-            canDraw
-            onDraftChange={setDraft}
-            onSave={saveZone}
-            onDelete={data.deleteZone}
-          />
-        </div>
-      </div>
+            Intel IoT DevKit sample videos
+          </a>
+          , made smaller, under{" "}
+          <a
+            href="https://creativecommons.org/licenses/by/4.0/"
+            target="_blank"
+            rel="noreferrer"
+            className={linkStyle}
+          >
+            CC BY 4.0
+          </a>
+          .
+        </p>
+      </ReplayView>
     </main>
   );
 }

@@ -26,6 +26,7 @@ export const limits = {
   accountEmails: limit("account-emails", 5, "1 h"),
   incidents: limit("incidents", 60, "1 m"),
   uploads: limit("uploads", 60, "1 m"),
+  recordings: limit("recordings", 20, "1 h"),
   emails: limit("emails", 20, "1 h"),
   // Each question costs money, so there is also one limit for all users together.
   assistant: limit("assistant", 20, "1 h"),

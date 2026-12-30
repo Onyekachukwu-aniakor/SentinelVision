@@ -14,6 +14,7 @@ const SECTIONS = {
 };
 const APP_PAGES = {
   "/monitor": "Monitor",
+  "/recordings": "Recordings",
   "/incidents": "History",
   "/analytics": "Analytics",
   "/assistant": "Assistant",
@@ -71,6 +72,10 @@ const SETUP = [
   [
     "A photo with each alert",
     "Only you can open your photos. They are deleted after 30 days, or sooner if you choose.",
+  ],
+  [
+    "Record and watch again",
+    "Record up to 2 minutes, then save or delete it. Try other zones on a saved recording.",
   ],
   ["One account, several cameras", "Each camera has its own zones and its own history."],
   ["Four themes", "Dark, light, sunset and high contrast."],
@@ -245,7 +250,8 @@ export default function Home() {
               <p className="mt-6 text-lg text-content-muted">
                 SentinelVision watches a camera, follows each person and raises an alert when they
                 enter a restricted area, stay too long, or when an area gets too crowded. The AI
-                runs in your browser, so the video never leaves your device.
+                runs in your browser, so the video stays on your device unless you choose to save a
+                recording.
               </p>
               <Link to="/demo" className={`${mainButton} mt-8`}>
                 Try the live demo
