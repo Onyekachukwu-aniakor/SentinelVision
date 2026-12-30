@@ -1,8 +1,8 @@
 import { useTheme } from "../context/ThemeContext.jsx";
 
-const THEMES = { dark: "Dark", light: "Light", sunset: "Sunset", contrast: "High contrast" };
+// Short names, because the list is as wide as its longest one.
+const THEMES = { dark: "Dark", light: "Light", sunset: "Sunset", contrast: "Contrast" };
 
-// On phones it is a round button with an icon, and the name of the theme is hidden.
 export default function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
   return (
@@ -11,7 +11,7 @@ export default function ThemeSwitcher() {
         aria-label="Theme"
         value={theme}
         onChange={(event) => setTheme(event.target.value)}
-        className="cursor-pointer border border-edge bg-surface-raised text-sm text-content max-sm:size-11 max-sm:appearance-none max-sm:rounded-full max-sm:text-transparent sm:rounded-md sm:px-2 sm:py-1"
+        className="h-10 cursor-pointer appearance-none rounded-md border border-edge bg-surface-raised pr-7 pl-2.5 text-sm text-content hover:border-content-muted"
       >
         {Object.entries(THEMES).map(([name, label]) => (
           <option key={name} value={name} className="bg-surface-raised text-content">
@@ -19,13 +19,13 @@ export default function ThemeSwitcher() {
           </option>
         ))}
       </select>
+      {/* Drawn here, because phones do not all show an arrow of their own. */}
       <svg
         aria-hidden="true"
         viewBox="0 0 20 20"
-        className="pointer-events-none absolute inset-0 m-auto size-5 text-content sm:hidden"
+        className="pointer-events-none absolute inset-y-0 right-2 my-auto size-4 text-content"
       >
-        <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
-        <path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor" />
+        <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" />
       </svg>
     </div>
   );

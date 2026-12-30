@@ -1,15 +1,8 @@
 import { Link, NavLink } from "react-router";
 import AccountMenu from "./AccountMenu.jsx";
+import NavMenu from "./NavMenu.jsx";
 import ThemeSwitcher from "./ThemeSwitcher.jsx";
-
-const PAGES = {
-  "/demo": "Demo",
-  "/monitor": "Monitor",
-  "/recordings": "Recordings",
-  "/incidents": "History",
-  "/analytics": "Analytics",
-  "/assistant": "Assistant",
-};
+import { PAGES } from "../utils/pages.js";
 
 // The top of the main pages. `keepOpen` opens the other pages in a new tab, because leaving the
 // monitor stops the camera. `children` go beside the title.
@@ -17,13 +10,13 @@ export default function PageHeader({ title, keepOpen = false, children }) {
   return (
     <header className="flex flex-col gap-5">
       <title>{`${title} · SentinelVision`}</title>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-edge pb-4">
-        <Link to="/" className="font-semibold max-lg:mr-auto">
+      <div className="flex items-center gap-x-2.5 border-b border-edge pb-4 sm:gap-x-5">
+        <Link to="/" className="mr-auto font-semibold lg:mr-0">
           SentinelVision
         </Link>
         <nav
           aria-label="Main"
-          className="flex flex-wrap gap-x-5 gap-y-2 max-lg:order-last max-lg:w-full lg:mr-auto"
+          className="mr-auto hidden gap-x-5 lg:flex"
         >
           {Object.entries(PAGES).map(([path, label]) => (
             <NavLink
@@ -38,6 +31,7 @@ export default function PageHeader({ title, keepOpen = false, children }) {
         </nav>
         <AccountMenu keepOpen={keepOpen} />
         <ThemeSwitcher />
+        <NavMenu keepOpen={keepOpen} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>

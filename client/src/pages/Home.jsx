@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import AccountMenu from "../components/AccountMenu.jsx";
 import DetectionVideo from "../components/DetectionVideo.jsx";
+import NavMenu from "../components/NavMenu.jsx";
 import ThemeSwitcher from "../components/ThemeSwitcher.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useTheme } from "../context/ThemeContext.jsx";
@@ -106,8 +107,8 @@ function Header() {
   const navLink = "text-content-muted hover:text-content";
   return (
     <header className="sticky top-0 z-10 border-b border-edge bg-surface px-5 sm:px-8">
-      <div className={`${inner} flex min-h-16 items-center gap-x-5`}>
-        <Link to="/" className="heading mr-auto text-lg">
+      <div className={`${inner} flex min-h-16 items-center gap-x-2.5 sm:gap-x-5`}>
+        <Link to="/" className="heading mr-auto text-sm sm:text-lg">
           SentinelVision
         </Link>
         <nav aria-label="Main" className="hidden gap-x-6 lg:flex">
@@ -125,6 +126,7 @@ function Header() {
         </nav>
         <AccountMenu />
         <ThemeSwitcher />
+        <NavMenu />
       </div>
     </header>
   );

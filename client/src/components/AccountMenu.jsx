@@ -3,7 +3,8 @@ import { useAuth } from "../context/AuthContext.jsx";
 import SignOutButton from "./SignOutButton.jsx";
 
 // The account links in the navbar. Phones only have room for the first one: the sign-in page
-// links to creating an account, and the account page has a button to sign out.
+// links to creating an account, and the account page has a button to sign out. The smallest
+// phones have the first one in the menu instead.
 export default function AccountMenu({ keepOpen = false }) {
   const { user, status } = useAuth();
   const target = keepOpen ? "_blank" : undefined;
@@ -12,7 +13,7 @@ export default function AccountMenu({ keepOpen = false }) {
   if (!user) {
     return (
       <>
-        <Link to="/login" target={target} className="whitespace-nowrap hover:underline">
+        <Link to="/login" target={target} className="whitespace-nowrap hover:underline max-[359px]:hidden">
           Sign in
         </Link>
         <Link
@@ -31,7 +32,7 @@ export default function AccountMenu({ keepOpen = false }) {
         to="/account"
         target={target}
         title={`Signed in as ${user.name}`}
-        className="hover:underline"
+        className="hover:underline max-[359px]:hidden"
       >
         Account
       </Link>

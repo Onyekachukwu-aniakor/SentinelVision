@@ -94,7 +94,7 @@ Real Time Computer Vision/
 │   │   │                CameraPicker.jsx  PageHeader.jsx  SelectField.jsx  BarChart.jsx
 │   │   │                AccountPage.jsx  AccountForm.jsx  AccountMenu.jsx  EmailNotice.jsx
 │   │   │                SignOutButton.jsx  RecordingReview.jsx  RecordingPlayer.jsx
-│   │   │                ReplayView.jsx
+│   │   │                ReplayView.jsx  NavMenu.jsx
 │   │   ├── context/     AuthContext.jsx  ThemeContext.jsx
 │   │   ├── hooks/       useMonitorData.js  useCameraOptions.js  useVisionWorker.js
 │   │   │                useRecorder.js  useReplay.js
@@ -106,7 +106,7 @@ Real Time Computer Vision/
 │   │   │                incidentRules.js
 │   │   ├── utils/       incidentQueue.js  reportError.js  storage.js
 │   │   │                demoZones.js  homeDetections.json  formatSeconds.js
-│   │   │                pendingRecording.js  saveRecording.js
+│   │   │                pendingRecording.js  saveRecording.js  pages.js
 │   │   ├── App.jsx  main.jsx  index.css  errorReporting.js
 │   ├── tests/           byteTrack.test.js  incidentRules.test.js  detector.test.js
 │   │                Home.test.jsx  Monitor.test.jsx  account.test.jsx  pages.test.jsx
@@ -212,6 +212,7 @@ This project is inside OneDrive. Exclude `node_modules` from sync if installs ar
 ## Client rules
 
 - **Leaving the Monitor page stops the camera**, so while it is on, links to other pages open in a new tab (`keepOpen` in `PageHeader.jsx`).
+- **Navbar:** always one line. Below 1024 px the pages are behind a menu icon (`NavMenu.jsx`). Check 320 and 375 px after changing it.
 - **Cameras:** a saved camera is a name with its own zones. Which video device shows it is remembered only in the browser, because device IDs differ between computers. Without a remembered device, ask for the back camera; computers ignore that. Phones report `facingMode`, and only then is there a button to switch between front and back. Ask for a device with `exact`: with `ideal`, Chrome may open another one.
 - **Recordings:** `useRecorder.js` records the stream for up to 2 minutes. The result waits in `pendingRecording.js`, outside the page, so it is still there after signing in. Nothing is uploaded before Save. `/recordings` plays a saved one through detection; those alerts are never saved or emailed, because they did not happen now.
 - **Camera notice:** shown once per browser, before the first request for the camera.

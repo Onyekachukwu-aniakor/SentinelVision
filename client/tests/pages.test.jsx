@@ -170,6 +170,31 @@ describe("getting around", () => {
     expect(lastParams("/incidents").severity).toBe("high");
   });
 
+  it("opens the pages from the menu icon, and closes it again", async () => {
+    open("/incidents");
+    await screen.findByText("Intrusion in Zone i1");
+    const menu = () => screen.queryByRole("navigation", { name: "Menu" });
+    press("Menu");
+    const links = within(menu()).getAllByRole("link");
+    expect(links.slice(0, 6).map((link) => link.textContent)).toEqual([
+      "Demo",
+      "Monitor",
+      "Recordings",
+      "History",
+      "Analytics",
+      "Assistant",
+    ]);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(menu()).toBeNull();
+    press("Menu");
+    fireEvent.pointerDown(document.body);
+    expect(menu()).toBeNull();
+    press("Menu");
+    fireEvent.click(within(menu()).getByRole("link", { name: "Analytics" }));
+    expect(await screen.findByRole("heading", { name: "Analytics" })).toBeTruthy();
+    expect(menu()).toBeNull();
+  });
+
   it("applies a theme and remembers it", async () => {
     open("/incidents");
     fireEvent.change(await screen.findByLabelText("Theme"), { target: { value: "sunset" } });
