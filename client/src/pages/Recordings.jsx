@@ -57,7 +57,7 @@ export default function Recordings() {
   }
 
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-8">
+    <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 sm:px-6">
       <PageHeader title="Recordings" />
       <p className="max-w-3xl text-content-muted">
         Watch a recording to detect people in it again and try different zones. Alerts from a

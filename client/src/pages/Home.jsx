@@ -106,9 +106,9 @@ function Header() {
   const { user } = useAuth();
   const navLink = "text-content-muted hover:text-content";
   return (
-    <header className="sticky top-0 z-10 border-b border-edge bg-surface px-5 sm:px-8">
-      <div className={`${inner} flex min-h-16 items-center gap-x-2.5 sm:gap-x-5`}>
-        <Link to="/" className="heading mr-auto text-sm sm:text-lg">
+    <header className="sticky top-0 z-10 border-b border-edge bg-surface px-4 sm:px-8">
+      <div className={`${inner} flex min-h-16 items-center gap-x-2 sm:gap-x-5`}>
+        <Link to="/" className="heading mr-auto text-base min-[360px]:max-[374px]:text-[15px] sm:text-xl">
           SentinelVision
         </Link>
         <nav aria-label="Main" className="hidden gap-x-6 lg:flex">

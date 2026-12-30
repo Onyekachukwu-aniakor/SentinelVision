@@ -10,8 +10,8 @@ export default function PageHeader({ title, keepOpen = false, children }) {
   return (
     <header className="flex flex-col gap-5">
       <title>{`${title} · SentinelVision`}</title>
-      <div className="flex items-center gap-x-2.5 border-b border-edge pb-4 sm:gap-x-5">
-        <Link to="/" className="mr-auto font-semibold lg:mr-0">
+      <div className="flex items-center gap-x-2 border-b border-edge pb-4 sm:gap-x-5">
+        <Link to="/" className="mr-auto text-lg font-semibold sm:text-xl lg:mr-0">
           SentinelVision
         </Link>
         <nav

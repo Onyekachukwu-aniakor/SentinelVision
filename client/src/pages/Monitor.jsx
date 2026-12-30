@@ -243,7 +243,7 @@ export default function Monitor() {
   }
 
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-8">
+    <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 sm:px-6">
       <PageHeader title="Monitor" keepOpen={Boolean(stream)}>
         <button
           type="button"

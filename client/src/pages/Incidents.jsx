@@ -125,7 +125,7 @@ export default function Incidents() {
   );
 
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-8">
+    <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 sm:px-6">
       <PageHeader title="History" />
 
       <div className="flex flex-wrap items-end gap-3">
